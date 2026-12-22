@@ -3,6 +3,7 @@ package com.yarismirror
 import android.app.Activity
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
+import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -13,9 +14,12 @@ import android.widget.Toast
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.content.Context
+import java.net.NetworkInterface
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var address: TextView
     private val captureRequest = 4102
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,7 +39,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply { addView(page) }
         page.addView(label("YARIS", 14, Color.rgb(93, 211, 255), true))
         page.addView(label("MIRROR", 34, Color.WHITE, true))
-        page.addView(label("SMART CONNECT • ANDROID", 11, Color.rgb(145, 165, 190), true))
+        page.addView(label("SMART CONNECT • WI-FI", 11, Color.rgb(145, 165, 190), true))
         page.addView(space(24))
 
         val hero = LinearLayout(this).apply {
@@ -45,29 +49,34 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(17, 34, 57), 22, Color.rgb(40, 115, 160))
         }
         hero.addView(label("TOYOTA YARIS CROSS", 13, Color.rgb(145, 220, 255), true).apply { gravity = Gravity.CENTER })
-        hero.addView(label("พร้อมเชื่อมต่อ", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        hero.addView(label("เปิดแอปบนมือถือ แล้วเลือกวิธีเชื่อมต่อ", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
+        hero.addView(label("ส่งภาพผ่าน Wi-Fi", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+        hero.addView(label("ให้มือถือและจอ Pioneer อยู่เครือข่ายเดียวกัน", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
         page.addView(hero, LinearLayout.LayoutParams(-1, dp(145)))
         page.addView(space(22))
 
         status = label("สถานะ: ยังไม่ได้เริ่มแชร์หน้าจอ", 13, Color.rgb(255, 207, 112), true)
         page.addView(status)
+        address = label("ที่อยู่รับภาพจะแสดงตรงนี้หลังเริ่มแชร์", 13, Color.rgb(93, 211, 255), true)
+        page.addView(address)
         page.addView(space(12))
-        page.addView(actionButton("เริ่มทดสอบจับภาพหน้าจอ", "Android จะแสดงหน้าต่างขออนุญาต") {
+        page.addView(actionButton("เริ่มส่งภาพผ่าน Wi-Fi", "อนุญาตจับภาพหน้าจอ แล้วเปิด URL บนจอ Pioneer") {
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
         })
+        page.addView(actionButton("หยุดส่งภาพ", "ปิดการจับภาพและเซิร์ฟเวอร์ในโทรศัพท์") {
+            stopService(Intent(this, MirrorService::class.java))
+            status.text = "สถานะ: หยุดแชร์หน้าจอแล้ว"
+            address.text = ""
+        })
         page.addView(actionButton("เปิด YouTube", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.google.android.youtube") })
         page.addView(actionButton("เปิด Netflix", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.netflix.mediaclient") })
-        page.addView(actionButton("ทดสอบสถานะ Android Auto", "ตรวจสอบข้อมูลเบื้องต้น") {
-            Toast.makeText(this, "รุ่นทดลองยังไม่ได้ลงทะเบียนเป็นแอป Android Auto", Toast.LENGTH_LONG).show()
-        })
         page.addView(space(18))
-        page.addView(label("ข้อจำกัดของรุ่นทดลอง", 14, Color.WHITE, true))
-        page.addView(label("รุ่นนี้ทดสอบหน้าจอและการขอสิทธิ์จับภาพเท่านั้น ยังไม่มีระบบส่งภาพไปยังจอ Pioneer และการอนุญาตจับภาพไม่ได้แปลว่าภาพจะถูกส่งออกไป Netflix อาจป้องกันการจับภาพด้วย DRM",
-            12, Color.rgb(160, 178, 200), false))
+        page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
+        page.addView(label("1. เปิด Hotspot ที่โทรศัพท์ หรือเชื่อมต่อ Wi-Fi เดียวกับจอ Pioneer\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิดเบราว์เซอร์บนจอ Pioneer แล้วพิมพ์ URL ที่แสดงด้านบน\n4. ภาพหน้าจอจะแสดงในหน้าเว็บ หากจอรองรับเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • VERSION 0.1.0", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("ข้อจำกัด: รุ่นทดลองส่งภาพผ่านหน้าเว็บ MJPEG บนเครือข่ายเดียวกันเท่านั้น ยังไม่ใช่แอป Android Auto และ Netflix อาจป้องกันการจับภาพด้วย DRM", 12, Color.rgb(160, 178, 200), false))
+        page.addView(space(12))
+        page.addView(label("YARIS MIRROR • VERSION 0.2.0", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
@@ -92,14 +101,42 @@ class MainActivity : Activity() {
         else Toast.makeText(this, "ไม่พบแอปนี้ในโทรศัพท์", Toast.LENGTH_SHORT).show()
     }
 
+    private fun localIpAddress(): String {
+        try {
+            val interfaces = NetworkInterface.getNetworkInterfaces()
+            while (interfaces.hasMoreElements()) {
+                val network = interfaces.nextElement()
+                val addresses = network.inetAddresses
+                while (addresses.hasMoreElements()) {
+                    val address = addresses.nextElement()
+                    if (!address.isLoopbackAddress && address.hostAddress?.contains(':') == false) {
+                        val ip = address.hostAddress ?: continue
+                        if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) return ip
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return "ตรวจหา IP ไม่พบ"
+    }
+
     @Deprecated("Deprecated API retained for prototype compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == captureRequest) {
             if (resultCode == RESULT_OK && data != null) {
-                status.text = "สถานะ: อนุญาตจับภาพหน้าจอแล้ว (ยังไม่ส่งภาพ)"
-                status.setTextColor(Color.rgb(93, 211, 255))
-                Toast.makeText(this, "ทดสอบสิทธิ์สำเร็จ แต่ยังไม่มีระบบส่งภาพ", Toast.LENGTH_LONG).show()
+                val service = Intent(this, MirrorService::class.java).apply {
+                    putExtra(MirrorService.EXTRA_RESULT_CODE, resultCode)
+                    putExtra(MirrorService.EXTRA_DATA, data)
+                }
+                try {
+                    if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+                    status.text = "สถานะ: กำลังเริ่มส่งภาพผ่าน Wi-Fi"
+                    address.text = "เปิดบนจอ Pioneer: http://${localIpAddress()}:8080"
+                    Toast.makeText(this, "เริ่มบริการส่งภาพแล้ว หากอยู่ Wi-Fi เดียวกันให้เปิด URL บนจอรถ", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    status.text = "สถานะ: เริ่มบริการไม่สำเร็จ"
+                    Toast.makeText(this, e.message ?: "เกิดข้อผิดพลาด", Toast.LENGTH_LONG).show()
+                }
             } else status.text = "สถานะ: ไม่ได้รับอนุญาตจับภาพหน้าจอ"
         }
     }
