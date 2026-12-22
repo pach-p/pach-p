@@ -42,8 +42,14 @@
 
         <activity
             android:name=".BrowserActivity"
-            android:exported="false"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize" />
+            android:exported="true"
+            android:label="YARIS MIRROR Video"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.CAR_LAUNCHER" />
+            </intent-filter>
+        </activity>
 
         <service
             android:name=".YarisCarAppService"
