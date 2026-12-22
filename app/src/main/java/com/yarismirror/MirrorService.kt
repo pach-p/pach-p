@@ -60,7 +60,7 @@ class MirrorService : Service() {
         @Suppress("DEPRECATION")
         val data = if (Build.VERSION.SDK_INT >= 33) intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
                    else intent?.getParcelableExtra(EXTRA_DATA)
-        if (resultCode != RESULT_OK || data == null) {
+        if (resultCode != android.app.Activity.RESULT_OK || data == null) {
             stopSelf()
             return START_NOT_STICKY
         }
