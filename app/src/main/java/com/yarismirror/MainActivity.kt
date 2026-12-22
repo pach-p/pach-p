@@ -74,9 +74,9 @@ class MainActivity : Activity() {
         page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
         page.addView(label("1. เปิด Hotspot ที่โทรศัพท์ หรือเชื่อมต่อ Wi-Fi เดียวกับจอ Pioneer\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิดเบราว์เซอร์บนจอ Pioneer แล้วพิมพ์ URL ที่แสดงด้านบน\n4. ภาพหน้าจอจะแสดงในหน้าเว็บ หากจอรองรับเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("ข้อจำกัด: รุ่นทดลองส่งภาพผ่านหน้าเว็บ MJPEG บนเครือข่ายเดียวกันเท่านั้น ยังไม่ใช่แอป Android Auto และ Netflix อาจป้องกันการจับภาพด้วย DRM", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("รุ่นทดลอง 0.4.0: เพิ่มโครงสร้างแอปควบคุมสำหรับ Android Auto หมวด IoT แล้ว แต่ยังต้องทดสอบกับรถจริงและผ่านข้อกำหนด Google ก่อนแสดงใน Launcher; การส่งภาพยังทำผ่าน Wi-Fi บนเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • VERSION 0.2.0", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • VERSION 0.4.0", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
