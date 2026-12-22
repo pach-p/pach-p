@@ -40,35 +40,29 @@ private class YarisHomeScreen(carContext: CarContext) : Screen(carContext) {
         val list = ItemList.Builder()
             .addItem(
                 GridItem.Builder()
-                    .setTitle("Pioneer")
-                    .setText("สถานะการเชื่อมต่อ")
-                    .setImage(
-                        CarIcon.Builder(
-                            IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_view)
-                        ).build(),
-                        GridItem.IMAGE_TYPE_ICON
-                    )
-                    .setOnClickListener {
-                        screenManager.push(
-                            YarisInfoScreen(carContext, "Pioneer", "เชื่อมต่อจอ Pioneer กับ Wi-Fi Hotspot ของโทรศัพท์ และเปิด YARIS MIRROR บนมือถือเพื่อเริ่มแชร์ภาพ")
-                        )
-                    }
-                    .build()
-            )
-            .addItem(
-                GridItem.Builder()
-                    .setTitle("YARIS MIRROR")
-                    .setText("เปิดหน้าควบคุมบนมือถือ")
+                    .setTitle("ตั้งค่าการเชื่อมต่อ")
+                    .setText("เปิดแอปบนโทรศัพท์")
                     .setImage(
                         CarIcon.Builder(
                             IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_manage)
                         ).build(),
                         GridItem.IMAGE_TYPE_ICON
                     )
+                    .setOnClickListener { openPhoneApp() }
+                    .build()
+            )
+            .addItem(
+                GridItem.Builder()
+                    .setTitle("สถานะการใช้งาน")
+                    .setText("วิธีเชื่อมต่อจอ Pioneer")
+                    .setImage(
+                        CarIcon.Builder(
+                            IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_info_details)
+                        ).build(),
+                        GridItem.IMAGE_TYPE_ICON
+                    )
                     .setOnClickListener {
-                        screenManager.push(
-                            YarisInfoScreen(carContext, "ควบคุม YARIS MIRROR", "การอนุญาตจับภาพหน้าจอต้องทำบนโทรศัพท์ก่อน Android Auto ไม่อนุญาตให้เริ่ม MediaProjection จากหน้าจอรถโดยตรง")
-                        )
+                        screenManager.push(YarisInfoScreen(carContext))
                     }
                     .build()
             )
@@ -84,25 +78,37 @@ private class YarisHomeScreen(carContext: CarContext) : Screen(carContext) {
             .setSingleList(list)
             .build()
     }
+
+    private fun openPhoneApp() {
+        val intent = Intent(carContext, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        carContext.startActivity(intent)
+    }
 }
 
-private class YarisInfoScreen(
-    carContext: CarContext,
-    private val titleText: String,
-    private val message: String
-) : Screen(carContext) {
+private class YarisInfoScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template {
-        return MessageTemplate.Builder(message)
-            .setTitle(titleText)
+        return MessageTemplate.Builder(
+            "1. จอดรถในที่ปลอดภัยก่อน\n" +
+            "2. เปิด Hotspot บนโทรศัพท์และเชื่อมต่อจอ Pioneer เข้ากับเครือข่ายเดียวกัน\n" +
+            "3. เปิด YARIS MIRROR บนโทรศัพท์เพื่ออนุญาตจับภาพและเริ่มส่งภาพ\n" +
+            "4. เปิด URL ที่แอปแสดงในเบราว์เซอร์ของจอ Pioneer\n\n" +
+            "Android Auto ใช้สำหรับเปิดหน้าควบคุมเท่านั้น ไม่สามารถเริ่มจับภาพหน้าจอหรือแสดงวิดีโอจากโทรศัพท์บนจอรถได้โดยตรง"
+        )
+            .setTitle("วิธีเชื่อมต่อ Pioneer")
             .setHeader(
                 Header.Builder()
                     .setStartHeaderAction(Action.BACK)
                     .build()
             )
             .addAction(
-                androidx.car.app.model.Action.Builder()
-                    .setTitle("กลับ")
-                    .setOnClickListener { screenManager.pop() }
+                Action.Builder()
+                    .setTitle("เปิดแอปบนโทรศัพท์")
+                    .setOnClickListener {
+                        val intent = Intent(carContext, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        carContext.startActivity(intent)
+                    }
                     .build()
             )
             .build()
