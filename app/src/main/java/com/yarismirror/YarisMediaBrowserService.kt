@@ -38,8 +38,13 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             isActive = true
         }
-        sessionToken = session.sessionToken
+        setSessionToken(session.sessionToken)
         updateState(PlaybackStateCompat.STATE_NONE)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "com.yarismirror.REFRESH") notifyChildrenChanged(rootId)
+        return START_NOT_STICKY
     }
 
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot? = BrowserRoot(rootId, null)
