@@ -16,11 +16,15 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.content.Context
 import java.net.NetworkInterface
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var address: TextView
     private val captureRequest = 4102
+    private val playlistRequest = 4103
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,13 +74,24 @@ class MainActivity : Activity() {
         })
         page.addView(actionButton("เปิด YouTube", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.google.android.youtube") })
         page.addView(actionButton("เปิด Netflix", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.netflix.mediaclient") })
+
+        page.addView(actionButton("เปิดเบราว์เซอร์ YARIS MIRROR", "เปิดเว็บไซต์บนโทรศัพท์ แล้วแชร์ภาพไปจอ Pioneer เมื่อจอดรถ") {
+            startActivity(Intent(this, BrowserActivity::class.java))
+        })
+        page.addView(actionButton("นำเข้าเพลย์ลิสต์ M3U", "เพิ่มรายการสื่อสำหรับ Android Auto") {
+            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            startActivityForResult(pick, playlistRequest)
+        })
         page.addView(space(18))
         page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
         page.addView(label("1. เปิด Hotspot ที่โทรศัพท์ หรือเชื่อมต่อ Wi-Fi เดียวกับจอ Pioneer\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิดเบราว์เซอร์บนจอ Pioneer แล้วพิมพ์ URL ที่แสดงด้านบน\n4. ภาพหน้าจอจะแสดงในหน้าเว็บ หากจอรองรับเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("รุ่นทดลอง 0.4.0: เพิ่มโครงสร้างแอปควบคุมสำหรับ Android Auto หมวด IoT แล้ว แต่ยังต้องทดสอบกับรถจริงและผ่านข้อกำหนด Google ก่อนแสดงใน Launcher; การส่งภาพยังทำผ่าน Wi-Fi บนเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("รุ่น 0.5.0: แยก Android Auto Media Browser สำหรับเล่นรายการเสียง M3U ออกจากโหมดเบราว์เซอร์และแชร์ภาพผ่าน Wi-Fi; การแสดงผลจริงขึ้นกับการรองรับของจอและการอนุมัติของ Google", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • VERSION 0.4.0", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • VERSION 0.5.0", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
@@ -101,6 +116,29 @@ class MainActivity : Activity() {
         else Toast.makeText(this, "ไม่พบแอปนี้ในโทรศัพท์", Toast.LENGTH_SHORT).show()
     }
 
+
+    private fun importM3u(uri: Uri) {
+        try {
+            val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
+            val items = JSONArray()
+            var title = "YARIS MIRROR"
+            content.lineSequence().map { it.trim() }.forEach { line ->
+                when {
+                    line.startsWith("#EXTINF", true) -> title = line.substringAfter(",", "YARIS MIRROR").trim()
+                    line.startsWith("http://", true) || line.startsWith("https://", true) -> {
+                        items.put(JSONObject().put("title", title.ifBlank { "YARIS MIRROR" }).put("url", line))
+                        title = "YARIS MIRROR"
+                    }
+                }
+            }
+            getSharedPreferences("yaris_media", MODE_PRIVATE).edit().putString("playlist_json", items.toString()).apply()
+            try { startService(Intent(this, YarisMediaBrowserService::class.java).setAction("com.yarismirror.REFRESH")) } catch (_: Exception) {}
+            Toast.makeText(this, "นำเข้าแล้ว " + items.length() + " รายการ", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "อ่านเพลย์ลิสต์ไม่สำเร็จ: " + (e.message ?: ""), Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun localIpAddress(): String {
         try {
             val interfaces = NetworkInterface.getNetworkInterfaces()
@@ -122,6 +160,10 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated API retained for prototype compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == playlistRequest && resultCode == RESULT_OK && data?.data != null) {
+            importM3u(data.data!!)
+            return
+        }
         if (requestCode == captureRequest) {
             if (resultCode == RESULT_OK && data != null) {
                 val service = Intent(this, MirrorService::class.java).apply {
