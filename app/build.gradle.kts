@@ -11,8 +11,8 @@ android {
         applicationId = "com.yarismirror"
         minSdk = 29
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4.2"
+        versionCode = 7
+        versionName = "0.5.0"
     }
 
     compileOptions {
@@ -28,4 +28,5 @@ android {
 dependencies {
     implementation("androidx.car.app:app:1.8.0")
     implementation("androidx.car.app:app-projected:1.8.0")
+    implementation("androidx.media:media:1.7.0")
 }
