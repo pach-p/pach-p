@@ -87,9 +87,9 @@ class MainActivity : Activity() {
         })
         page.addView(space(18))
         page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
-        page.addView(label("1. เปิด Hotspot ที่โทรศัพท์ หรือเชื่อมต่อ Wi-Fi เดียวกับจอรถ\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิดเบราว์เซอร์บนจอรถ แล้วพิมพ์ URL ที่แสดงด้านบน\n4. ภาพหน้าจอจะแสดงในหน้าเว็บ หากจอรองรับเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("1. ให้มือถือและตัวรับภาพอยู่เครือข่ายเดียวกัน\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิด URL จากอุปกรณ์รับภาพที่มี Browser รองรับเท่านั้น\n4. ถ้าจอรถไม่มี Browser หรือ Screen Mirroring ในตัว แอปมือถือเพียงอย่างเดียวไม่สามารถเพิ่มฟังก์ชันรับภาพให้จอได้", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("รุ่น 0.7.0: แยก Android Auto Media Browser สำหรับเล่นรายการเสียง M3U ออกจากโหมดเบราว์เซอร์และแชร์ภาพผ่าน Wi-Fi; การแสดงผลจริงขึ้นกับการรองรับของจอและการอนุมัติของ Google", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("ข้อจำกัด: Android Auto ไม่ใช่ช่องทางสะท้อนหน้าจอ และโหมดแชร์ภาพต้องมีตัวรับภาพบนจอรถก่อน ใช้งานวิดีโอเฉพาะขณะจอดรถ", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
         page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.7.0", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
@@ -139,22 +139,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun localIpAddress(): String {
+    private fun localIpAddresses(): List<String> {
+        val found = linkedSetOf<String>()
         try {
             val interfaces = NetworkInterface.getNetworkInterfaces()
             while (interfaces.hasMoreElements()) {
                 val network = interfaces.nextElement()
+                if (!network.isUp || network.isLoopback) continue
                 val addresses = network.inetAddresses
                 while (addresses.hasMoreElements()) {
                     val address = addresses.nextElement()
-                    if (!address.isLoopbackAddress && address.hostAddress?.contains(':') == false) {
-                        val ip = address.hostAddress ?: continue
-                        if (ip.startsWith("192.168.") || ip.startsWith("10.") || ip.startsWith("172.")) return ip
-                    }
+                    if (address.isLoopbackAddress || address.isLinkLocalAddress || address.hostAddress?.contains(':') != false) continue
+                    val ip = address.hostAddress ?: continue
+                    if (ip.startsWith("192.168.") || ip.startsWith("10.") ||
+                        ip.matches(Regex("^172\\.(1[6-9]|2[0-9]|3[0-1])\\..*"))) found.add(ip)
                 }
             }
         } catch (_: Exception) {}
-        return "ตรวจหา IP ไม่พบ"
+        return found.toList().ifEmpty { listOf("ตรวจหา IP ไม่พบ — ตรวจสอบ Wi-Fi/Hotspot") }
     }
 
     @Deprecated("Deprecated API retained for prototype compatibility")
@@ -173,7 +175,7 @@ class MainActivity : Activity() {
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
                     status.text = "สถานะ: กำลังเริ่มส่งภาพผ่าน Wi-Fi"
-                    address.text = "เปิดบนจอรถ: http://${localIpAddress()}:8080"
+                    address.text = "ที่อยู่รับภาพ (ลองเฉพาะ IP ที่อยู่เครือข่ายเดียวกับจอรถ):\n" + localIpAddresses().joinToString("\n") { "http://$it:8080" }
                     Toast.makeText(this, "เริ่มบริการส่งภาพแล้ว หากอยู่ Wi-Fi เดียวกันให้เปิด URL บนจอรถ", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     status.text = "สถานะ: เริ่มบริการไม่สำเร็จ"
