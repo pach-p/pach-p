@@ -52,9 +52,9 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(24), dp(18), dp(24))
             background = rounded(Color.rgb(17, 34, 57), 22, Color.rgb(40, 115, 160))
         }
-        hero.addView(label("TOYOTA YARIS CROSS", 13, Color.rgb(145, 220, 255), true).apply { gravity = Gravity.CENTER })
+        hero.addView(label("UNIVERSAL CAR DISPLAY", 13, Color.rgb(145, 220, 255), true).apply { gravity = Gravity.CENTER })
         hero.addView(label("ส่งภาพผ่าน Wi-Fi", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        hero.addView(label("ให้มือถือและจอ Pioneer อยู่เครือข่ายเดียวกัน", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
+        hero.addView(label("ให้มือถือและจอรถอยู่เครือข่ายเดียวกัน", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
         page.addView(hero, LinearLayout.LayoutParams(-1, dp(145)))
         page.addView(space(22))
 
@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         address = label("ที่อยู่รับภาพจะแสดงตรงนี้หลังเริ่มแชร์", 13, Color.rgb(93, 211, 255), true)
         page.addView(address)
         page.addView(space(12))
-        page.addView(actionButton("เริ่มส่งภาพผ่าน Wi-Fi", "อนุญาตจับภาพหน้าจอ แล้วเปิด URL บนจอ Pioneer") {
+        page.addView(actionButton("เริ่มส่งภาพผ่าน Wi-Fi", "อนุญาตจับภาพหน้าจอ แล้วเปิด URL บนจอรถ") {
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
         })
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         page.addView(actionButton("เปิด YouTube", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.google.android.youtube") })
         page.addView(actionButton("เปิด Netflix", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.netflix.mediaclient") })
 
-        page.addView(actionButton("เปิดเบราว์เซอร์ YARIS MIRROR", "เปิดเว็บไซต์บนโทรศัพท์ แล้วแชร์ภาพไปจอ Pioneer เมื่อจอดรถ") {
+        page.addView(actionButton("เปิดเบราว์เซอร์ YARIS MIRROR", "เปิดเว็บไซต์บนโทรศัพท์ แล้วแชร์ภาพไปจอรถ เมื่อจอดรถ") {
             startActivity(Intent(this, BrowserActivity::class.java))
         })
         page.addView(actionButton("นำเข้าเพลย์ลิสต์ M3U", "เพิ่มรายการสื่อสำหรับ Android Auto") {
@@ -87,11 +87,11 @@ class MainActivity : Activity() {
         })
         page.addView(space(18))
         page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
-        page.addView(label("1. เปิด Hotspot ที่โทรศัพท์ หรือเชื่อมต่อ Wi-Fi เดียวกับจอ Pioneer\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิดเบราว์เซอร์บนจอ Pioneer แล้วพิมพ์ URL ที่แสดงด้านบน\n4. ภาพหน้าจอจะแสดงในหน้าเว็บ หากจอรองรับเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("1. เปิด Hotspot ที่โทรศัพท์ หรือเชื่อมต่อ Wi-Fi เดียวกับจอรถ\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิดเบราว์เซอร์บนจอรถ แล้วพิมพ์ URL ที่แสดงด้านบน\n4. ภาพหน้าจอจะแสดงในหน้าเว็บ หากจอรองรับเบราว์เซอร์", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("รุ่น 0.5.0: แยก Android Auto Media Browser สำหรับเล่นรายการเสียง M3U ออกจากโหมดเบราว์เซอร์และแชร์ภาพผ่าน Wi-Fi; การแสดงผลจริงขึ้นกับการรองรับของจอและการอนุมัติของ Google", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("รุ่น 0.7.0: แยก Android Auto Media Browser สำหรับเล่นรายการเสียง M3U ออกจากโหมดเบราว์เซอร์และแชร์ภาพผ่าน Wi-Fi; การแสดงผลจริงขึ้นกับการรองรับของจอและการอนุมัติของ Google", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • VERSION 0.5.0", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.7.0", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
@@ -173,7 +173,7 @@ class MainActivity : Activity() {
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
                     status.text = "สถานะ: กำลังเริ่มส่งภาพผ่าน Wi-Fi"
-                    address.text = "เปิดบนจอ Pioneer: http://${localIpAddress()}:8080"
+                    address.text = "เปิดบนจอรถ: http://${localIpAddress()}:8080"
                     Toast.makeText(this, "เริ่มบริการส่งภาพแล้ว หากอยู่ Wi-Fi เดียวกันให้เปิด URL บนจอรถ", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     status.text = "สถานะ: เริ่มบริการไม่สำเร็จ"
