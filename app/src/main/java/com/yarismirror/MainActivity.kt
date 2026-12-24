@@ -89,9 +89,9 @@ class MainActivity : Activity() {
         page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
         page.addView(label("1. ให้มือถือและตัวรับภาพอยู่เครือข่ายเดียวกัน\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิด URL จากอุปกรณ์รับภาพที่มี Browser รองรับเท่านั้น\n4. ถ้าจอรถไม่มี Browser หรือ Screen Mirroring ในตัว แอปมือถือเพียงอย่างเดียวไม่สามารถเพิ่มฟังก์ชันรับภาพให้จอได้", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("ข้อจำกัด: Android Auto ไม่ใช่ช่องทางสะท้อนหน้าจอ และโหมดแชร์ภาพต้องมีตัวรับภาพบนจอรถก่อน ใช้งานวิดีโอเฉพาะขณะจอดรถ", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("Android Auto ใช้เปิดหน้า YARIS MIRROR และเล่นสื่อเสียงจากเพลย์ลิสต์ได้ตามข้อกำหนด Google • SCREEN ส่งภาพผ่าน Wi-Fi ไปยังจอที่มีตัวรับภาพเท่านั้น ไม่สามารถส่งภาพสะท้อนผ่าน Android Auto ได้", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.7.0", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.0", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
