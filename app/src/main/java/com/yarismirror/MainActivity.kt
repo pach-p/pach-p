@@ -61,13 +61,13 @@ class MainActivity : Activity() {
         val connected = prefs.getBoolean("android_auto_connected", false)
         val lastSeen = prefs.getLong("android_auto_last_seen", 0L)
         if (connected) {
-            androidAutoStatus.text = "● Android Auto เชื่อมต่อกับ YARIS MIRROR แล้ว\\nMedia Service พร้อมรับคำสั่งจากจอรถ"
+            androidAutoStatus.text = "● Android Auto เชื่อมต่อกับ YARIS MIRROR แล้ว\nMedia Service พร้อมรับคำสั่งจากจอรถ"
             androidAutoStatus.setTextColor(Color.rgb(105, 230, 165))
         } else if (lastSeen > 0L) {
-            androidAutoStatus.text = "○ รอ Android Auto เชื่อมต่อ\\nพบการเชื่อมต่อล่าสุด: " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(lastSeen))
+            androidAutoStatus.text = "○ รอ Android Auto เชื่อมต่อ\nพบการเชื่อมต่อล่าสุด: " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(lastSeen))
             androidAutoStatus.setTextColor(Color.rgb(255, 207, 112))
         } else {
-            androidAutoStatus.text = "○ ยังไม่พบการเชื่อมต่อ Android Auto\\nเมื่อรถเชื่อมต่อและเปิด YARIS MIRROR บนจอ สถานะจะเปลี่ยนอัตโนมัติ"
+            androidAutoStatus.text = "○ ยังไม่พบการเชื่อมต่อ Android Auto\nเมื่อรถเชื่อมต่อและเปิด YARIS MIRROR บนจอ สถานะจะเปลี่ยนอัตโนมัติ"
             androidAutoStatus.setTextColor(Color.rgb(255, 207, 112))
         }
     }
@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         page.addView(space(12))
         page.addView(label("Android Auto ใช้เปิดหน้า YARIS MIRROR และเล่นสื่อเสียงจากเพลย์ลิสต์ได้ตามข้อกำหนด Google • SCREEN ส่งภาพผ่าน Wi-Fi ไปยังจอที่มีตัวรับภาพเท่านั้น ไม่สามารถส่งภาพสะท้อนผ่าน Android Auto ได้", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.3", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.5", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
