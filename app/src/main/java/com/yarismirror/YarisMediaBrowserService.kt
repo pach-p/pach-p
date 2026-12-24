@@ -84,7 +84,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
             isActive = true
         }
 
-        sessionToken = session.sessionToken
+        setSessionToken(session.sessionToken)
         updateState(PlaybackStateCompat.STATE_NONE)
     }
 
