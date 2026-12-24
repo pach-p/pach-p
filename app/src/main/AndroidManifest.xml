@@ -34,6 +34,7 @@
         <service
             android:name=".YarisMediaBrowserService"
             android:exported="true"
+            android:permission="android.permission.BIND_MEDIA_BROWSER_SERVICE"
             android:label="YARIS MIRROR">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
@@ -42,14 +43,9 @@
 
         <activity
             android:name=".BrowserActivity"
-            android:exported="true"
-            android:label="YARIS MIRROR Video"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.CAR_LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:label="YARIS MIRROR Browser"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize" />
 
         <service
             android:name=".YarisCarAppService"
