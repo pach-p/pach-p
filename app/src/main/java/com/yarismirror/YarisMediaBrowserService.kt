@@ -21,8 +21,17 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
     private val rootId = "yaris_root"
     private val playlistId = "yaris_playlist"
 
+    private fun recordDiagnostic(event: String, details: String = "") {
+        getSharedPreferences("yaris_connection", MODE_PRIVATE).edit()
+            .putString("android_auto_last_event", event)
+            .putString("android_auto_last_details", details.take(240))
+            .putLong("android_auto_last_event_time", System.currentTimeMillis())
+            .apply()
+    }
+
     override fun onCreate() {
         super.onCreate()
+        recordDiagnostic("SERVICE_CREATED")
 
         session = MediaSessionCompat(this, "YARIS_MIRROR").apply {
             setCallback(object : MediaSessionCompat.Callback() {
@@ -106,7 +115,9 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
             .putBoolean("android_auto_connected", true)
             .putLong("android_auto_last_seen", System.currentTimeMillis())
             .putString("android_auto_client", clientPackageName)
+            .putInt("android_auto_client_uid", clientUid)
             .apply()
+        recordDiagnostic("ON_GET_ROOT", "client=$clientPackageName uid=$clientUid root=$rootId")
         return BrowserRoot(rootId, null)
     }
 
@@ -114,6 +125,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
         getSharedPreferences("yaris_connection", MODE_PRIVATE).edit()
             .putBoolean("android_auto_connected", false)
             .apply()
+        recordDiagnostic("SERVICE_UNBOUND")
         return super.onUnbind(intent)
     }
 
@@ -122,6 +134,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
         result: Result<MutableList<MediaBrowserCompat.MediaItem>>
     ) {
         val items = mutableListOf<MediaBrowserCompat.MediaItem>()
+        recordDiagnostic("ON_LOAD_CHILDREN", "parent=$parentId")
 
         when (parentId) {
             rootId -> {
@@ -141,6 +154,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
                         MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
                     )
                 )
+                recordDiagnostic("ROOT_ITEMS_SENT", "count=${items.size}")
                 result.sendResult(items)
             }
 
@@ -148,6 +162,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
                 val list = playlist()
                 if (list.length() == 0) {
                     // An empty browse result is valid; do not fail the Android Auto browse request.
+                    recordDiagnostic("PLAYLIST_EMPTY", "No M3U entries imported")
                     result.sendResult(items)
                     return
                 }
@@ -178,10 +193,14 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
 
                 // Always complete the browse request with a list, even when no playable
                 // entries remain after validation.
+                recordDiagnostic("PLAYLIST_ITEMS_SENT", "count=${items.size} sourceCount=${list.length()}")
                 result.sendResult(items)
             }
 
-            else -> result.sendResult(items)
+            else -> {
+                recordDiagnostic("UNKNOWN_PARENT", "parent=$parentId")
+                result.sendResult(items)
+            }
         }
     }
 
@@ -285,6 +304,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
         } catch (_: Exception) {
         }
         player = null
+        recordDiagnostic("SERVICE_DESTROYED")
         getSharedPreferences("yaris_connection", MODE_PRIVATE).edit()
             .putBoolean("android_auto_connected", false)
             .apply()
