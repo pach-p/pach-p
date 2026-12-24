@@ -135,7 +135,7 @@ class MainActivity : Activity() {
         page.addView(space(12))
         page.addView(label("Android Auto ใช้เปิดหน้า YARIS MIRROR และเล่นสื่อเสียงจากเพลย์ลิสต์ได้ตามข้อกำหนด Google • SCREEN ส่งภาพผ่าน Wi-Fi ไปยังจอที่มีตัวรับภาพเท่านั้น ไม่สามารถส่งภาพสะท้อนผ่าน Android Auto ได้", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.5", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.6", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
