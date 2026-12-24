@@ -3,7 +3,6 @@ package com.yarismirror
 import android.app.Activity
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
-import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -16,11 +15,8 @@ import android.widget.Toast
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.content.Context
 import java.net.NetworkInterface
 import android.net.Uri
-import org.json.JSONArray
-import org.json.JSONObject
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
@@ -85,7 +81,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply { addView(page) }
         page.addView(label("YARIS", 14, Color.rgb(93, 211, 255), true))
         page.addView(label("MIRROR", 34, Color.WHITE, true))
-        page.addView(label("SMART CONNECT • WI-FI", 11, Color.rgb(145, 165, 190), true))
+        page.addView(label("SMART CONNECT • IPTV MEDIA", 11, Color.rgb(145, 165, 190), true))
         page.addView(space(14))
         androidAutoStatus = label("กำลังตรวจสอบสถานะ Android Auto…", 13, Color.rgb(255, 207, 112), true)
         androidAutoStatus.setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -99,9 +95,9 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(24), dp(18), dp(24))
             background = rounded(Color.rgb(17, 34, 57), 22, Color.rgb(40, 115, 160))
         }
-        hero.addView(label("UNIVERSAL CAR DISPLAY", 13, Color.rgb(145, 220, 255), true).apply { gravity = Gravity.CENTER })
-        hero.addView(label("ส่งภาพผ่าน Wi-Fi", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        hero.addView(label("ให้มือถือและจอรถอยู่เครือข่ายเดียวกัน", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
+        hero.addView(label("CAR MEDIA PLAYER", 13, Color.rgb(145, 220, 255), true).apply { gravity = Gravity.CENTER })
+        hero.addView(label("M3U • IPTV • HLS", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
+        hero.addView(label("จัดกลุ่มช่องและเล่นเสียงผ่าน Android Auto", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
         page.addView(hero, LinearLayout.LayoutParams(-1, dp(145)))
         page.addView(space(22))
 
@@ -110,7 +106,7 @@ class MainActivity : Activity() {
         address = label("ที่อยู่รับภาพจะแสดงตรงนี้หลังเริ่มแชร์", 13, Color.rgb(93, 211, 255), true)
         page.addView(address)
         page.addView(space(12))
-        page.addView(actionButton("เริ่มส่งภาพผ่าน Wi-Fi", "อนุญาตจับภาพหน้าจอ แล้วเปิด URL บนจอรถ") {
+        page.addView(actionButton("เริ่มส่งภาพผ่าน Wi-Fi", "ใช้กับจอที่มี Browser หรือตัวรับภาพอยู่แล้ว") {
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
         })
@@ -119,13 +115,12 @@ class MainActivity : Activity() {
             status.text = "สถานะ: หยุดแชร์หน้าจอแล้ว"
             address.text = ""
         })
-        page.addView(actionButton("เปิด YouTube", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.google.android.youtube") })
-        page.addView(actionButton("เปิด Netflix", "เปิดแอปบนโทรศัพท์ หากติดตั้งไว้") { openPackage("com.netflix.mediaclient") })
-
-        page.addView(actionButton("เปิดเบราว์เซอร์ YARIS MIRROR", "เปิดเว็บไซต์บนโทรศัพท์ แล้วแชร์ภาพไปจอรถ เมื่อจอดรถ") {
+        page.addView(actionButton("เปิด YouTube", "เปิดแอปบนโทรศัพท์") { openPackage("com.google.android.youtube") })
+        page.addView(actionButton("เปิด Netflix", "เปิดแอปบนโทรศัพท์") { openPackage("com.netflix.mediaclient") })
+        page.addView(actionButton("เปิดเบราว์เซอร์ YARIS MIRROR", "เบราว์เซอร์บนมือถือเท่านั้น") {
             startActivity(Intent(this, BrowserActivity::class.java))
         })
-        page.addView(actionButton("นำเข้าเพลย์ลิสต์ M3U", "เพิ่มรายการสื่อสำหรับ Android Auto") {
+        page.addView(actionButton("นำเข้าเพลย์ลิสต์ M3U / M3U8", "Android Auto จะแยกกลุ่มช่องให้อัตโนมัติ") {
             val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "*/*"
@@ -133,12 +128,12 @@ class MainActivity : Activity() {
             startActivityForResult(pick, playlistRequest)
         })
         page.addView(space(18))
-        page.addView(label("วิธีเชื่อมต่อ", 14, Color.WHITE, true))
-        page.addView(label("1. ให้มือถือและตัวรับภาพอยู่เครือข่ายเดียวกัน\n2. กดเริ่มส่งภาพและอนุญาตการจับภาพ\n3. เปิด URL จากอุปกรณ์รับภาพที่มี Browser รองรับเท่านั้น\n4. ถ้าจอรถไม่มี Browser หรือ Screen Mirroring ในตัว แอปมือถือเพียงอย่างเดียวไม่สามารถเพิ่มฟังก์ชันรับภาพให้จอได้", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("วิธีใช้งาน IPTV บนจอรถ", 14, Color.WHITE, true))
+        page.addView(label("1. นำเข้าไฟล์ M3U/M3U8 บนโทรศัพท์\n2. เชื่อมต่อ Android Auto\n3. เปิด YARIS MIRROR ในรายการ Media\n4. เลือก เพลย์ลิสต์ IPTV → ทุกช่อง หรือกลุ่มช่อง → แตะช่องเพื่อเล่นเสียง\n5. ใช้ปุ่มเล่น/หยุด/ถัดไปจากหน้าจอหรือพวงมาลัย", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("Android Auto ใช้เปิดหน้า YARIS MIRROR และเล่นสื่อเสียงจากเพลย์ลิสต์ได้ตามข้อกำหนด Google • SCREEN ส่งภาพผ่าน Wi-Fi ไปยังจอที่มีตัวรับภาพเท่านั้น ไม่สามารถส่งภาพสะท้อนผ่าน Android Auto ได้", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("หมายเหตุ: Android Auto แสดงรายการสื่อและเล่นเสียงตามข้อกำหนดของ Google ไม่ใช่ภาพวิดีโอเต็มจอหรือ Browser", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.7", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • VERSION 0.9.8", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
@@ -163,26 +158,15 @@ class MainActivity : Activity() {
         else Toast.makeText(this, "ไม่พบแอปนี้ในโทรศัพท์", Toast.LENGTH_SHORT).show()
     }
 
-
     private fun importM3u(uri: Uri) {
         try {
             val content = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
-            val items = JSONArray()
-            var title = "YARIS MIRROR"
-            content.lineSequence().map { it.trim() }.forEach { line ->
-                when {
-                    line.startsWith("#EXTINF", true) -> title = line.substringAfter(",", "YARIS MIRROR").trim()
-                    line.startsWith("http://", true) || line.startsWith("https://", true) -> {
-                        items.put(JSONObject().put("title", title.ifBlank { "YARIS MIRROR" }).put("url", line))
-                        title = "YARIS MIRROR"
-                    }
-                }
-            }
+            val items = M3uParser.parse(content)
             getSharedPreferences("yaris_media", MODE_PRIVATE).edit().putString("playlist_json", items.toString()).apply()
             try { startService(Intent(this, YarisMediaBrowserService::class.java).setAction("com.yarismirror.REFRESH")) } catch (_: Exception) {}
-            Toast.makeText(this, "นำเข้าแล้ว " + items.length() + " รายการ", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "นำเข้าสำเร็จ ${items.length()} ช่อง • จัดกลุ่มอัตโนมัติ", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
-            Toast.makeText(this, "อ่านเพลย์ลิสต์ไม่สำเร็จ: " + (e.message ?: ""), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "อ่านเพลย์ลิสต์ไม่สำเร็จ: ${e.message ?: ""}", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -222,8 +206,8 @@ class MainActivity : Activity() {
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
                     status.text = "สถานะ: กำลังเริ่มส่งภาพผ่าน Wi-Fi"
-                    address.text = "ที่อยู่รับภาพ (ลองเฉพาะ IP ที่อยู่เครือข่ายเดียวกับจอรถ):\n" + localIpAddresses().joinToString("\n") { "http://$it:8080" }
-                    Toast.makeText(this, "เริ่มบริการส่งภาพแล้ว หากอยู่ Wi-Fi เดียวกันให้เปิด URL บนจอรถ", Toast.LENGTH_LONG).show()
+                    address.text = "ที่อยู่รับภาพ:\n" + localIpAddresses().joinToString("\n") { "http://$it:8080" }
+                    Toast.makeText(this, "เริ่มบริการส่งภาพแล้ว", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     status.text = "สถานะ: เริ่มบริการไม่สำเร็จ"
                     Toast.makeText(this, e.message ?: "เกิดข้อผิดพลาด", Toast.LENGTH_LONG).show()
