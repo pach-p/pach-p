@@ -67,10 +67,10 @@ class MainActivity : Activity() {
         val eventClock = if (eventTime > 0L) java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(eventTime)) else "-"
         androidAutoStatus.text = buildString {
             append(if (connected) "● Media Browser เชื่อมต่ออยู่" else "○ Media Browser ไม่ได้เชื่อมต่ออยู่")
-            append("\\nClient: ").append(client)
-            append("\\nเหตุการณ์ล่าสุด: ").append(event).append(" @ ").append(eventClock)
-            if (details.isNotBlank()) append("\\n").append(details)
-            if (lastSeen > 0L) append("\\nพบการเรียก onGetRoot ล่าสุด: ").append(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(lastSeen)))
+            append("\nClient: ").append(client)
+            append("\nเหตุการณ์ล่าสุด: ").append(event).append(" @ ").append(eventClock)
+            if (details.isNotBlank()) append("\n").append(details)
+            if (lastSeen > 0L) append("\nพบการเรียก onGetRoot ล่าสุด: ").append(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(lastSeen)))
         }
         androidAutoStatus.setTextColor(if (connected) Color.rgb(105, 230, 165) else Color.rgb(255, 207, 112))
     }
