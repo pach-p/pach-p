@@ -136,10 +136,23 @@ class MirrorService : Service() {
                 val path = request.split(" ").getOrNull(1) ?: "/"
                 val output = client.getOutputStream()
                 if (path == "/" || path.startsWith("/index")) {
-                    val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>YARIS MIRROR</title><style>html,body{margin:0;background:#050b18;color:#fff;font-family:Arial;height:100%}header{padding:10px;color:#69dfff}img{width:100%;height:calc(100% - 48px);object-fit:contain;background:#000}</style></head><body><header>YARIS MIRROR • LIVE SCREEN</header><img src="/stream.mjpg"></body></html>"""
+                    val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>YARIS MIRROR</title><style>html,body{margin:0;background:#050b18;color:#fff;font-family:Arial;height:100%;overflow:hidden}header{height:42px;box-sizing:border-box;padding:10px;color:#69dfff;font-size:14px}img{width:100%;height:calc(100% - 42px);object-fit:contain;background:#000}</style></head><body><header>YARIS MIRROR • LIVE SCREEN</header><img id="screen" src="/snapshot.jpg"><script>const img=document.getElementById('screen');setInterval(()=>{img.src='/snapshot.jpg?t='+Date.now()},500);</script></body></html>"""
                     val bytes = html.toByteArray(Charsets.UTF_8)
                     output.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
                     output.write(bytes); output.flush()
+                } else if (path.startsWith("/health")) {
+                    val body = """{"service":"YARIS MIRROR","status":"running","snapshot":"/snapshot.jpg","stream":"/stream.mjpg"}"""
+                    output.write("HTTP/1.1 200 OK\\r\\nContent-Type: application/json; charset=utf-8\\r\\nContent-Length: ${body.toByteArray().size}\\r\\nCache-Control: no-store\\r\\nConnection: close\\r\\n\\r\\n".toByteArray())
+                    output.write(body.toByteArray()); output.flush()
+                } else if (path.startsWith("/snapshot.jpg")) {
+                    val frame = latestJpeg
+                    if (frame == null) {
+                        output.write("HTTP/1.1 503 Service Unavailable\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n".toByteArray())
+                    } else {
+                        output.write("HTTP/1.1 200 OK\\r\\nContent-Type: image/jpeg\\r\\nContent-Length: ${frame.size}\\r\\nCache-Control: no-store\\r\\nConnection: close\\r\\n\\r\\n".toByteArray())
+                        output.write(frame)
+                    }
+                    output.flush()
                 } else if (path.startsWith("/stream.mjpg")) {
                     output.write("HTTP/1.1 200 OK\r\nCache-Control: no-cache\r\nConnection: close\r\nContent-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n".toByteArray())
                     output.flush()
