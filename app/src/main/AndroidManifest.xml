@@ -33,7 +33,9 @@
 
         <service
             android:name=".YarisMediaBrowserService"
+            android:enabled="true"
             android:exported="true"
+            android:icon="@drawable/ic_yaris_mirror"
             android:label="YARIS MIRROR">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
