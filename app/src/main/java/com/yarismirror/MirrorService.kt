@@ -142,14 +142,14 @@ class MirrorService : Service() {
                     output.write(bytes); output.flush()
                 } else if (path.startsWith("/health")) {
                     val body = """{"service":"YARIS MIRROR","status":"running","snapshot":"/snapshot.jpg","stream":"/stream.mjpg"}"""
-                    output.write("HTTP/1.1 200 OK\\r\\nContent-Type: application/json; charset=utf-8\\r\\nContent-Length: ${body.toByteArray().size}\\r\\nCache-Control: no-store\\r\\nConnection: close\\r\\n\\r\\n".toByteArray())
+                    output.write("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${body.toByteArray().size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".toByteArray())
                     output.write(body.toByteArray()); output.flush()
                 } else if (path.startsWith("/snapshot.jpg")) {
                     val frame = latestJpeg
                     if (frame == null) {
-                        output.write("HTTP/1.1 503 Service Unavailable\\r\\nContent-Length: 0\\r\\nConnection: close\\r\\n\\r\\n".toByteArray())
+                        output.write("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
                     } else {
-                        output.write("HTTP/1.1 200 OK\\r\\nContent-Type: image/jpeg\\r\\nContent-Length: ${frame.size}\\r\\nCache-Control: no-store\\r\\nConnection: close\\r\\n\\r\\n".toByteArray())
+                        output.write("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: ${frame.size}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n".toByteArray())
                         output.write(frame)
                     }
                     output.flush()
