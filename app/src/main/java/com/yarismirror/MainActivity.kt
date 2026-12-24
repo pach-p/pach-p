@@ -5,6 +5,8 @@ import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -23,6 +25,14 @@ import org.json.JSONObject
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var address: TextView
+    private lateinit var androidAutoStatus: TextView
+    private val statusHandler = Handler(Looper.getMainLooper())
+    private val statusPoll = object : Runnable {
+        override fun run() {
+            refreshAndroidAutoStatus()
+            statusHandler.postDelayed(this, 1500)
+        }
+    }
     private val captureRequest = 4102
     private val playlistRequest = 4103
 
@@ -31,6 +41,35 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(7, 10, 20)
         window.navigationBarColor = Color.rgb(7, 10, 20)
         buildScreen()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshAndroidAutoStatus()
+        statusHandler.removeCallbacks(statusPoll)
+        statusHandler.post(statusPoll)
+    }
+
+    override fun onPause() {
+        statusHandler.removeCallbacks(statusPoll)
+        super.onPause()
+    }
+
+    private fun refreshAndroidAutoStatus() {
+        if (!::androidAutoStatus.isInitialized) return
+        val prefs = getSharedPreferences("yaris_connection", MODE_PRIVATE)
+        val connected = prefs.getBoolean("android_auto_connected", false)
+        val lastSeen = prefs.getLong("android_auto_last_seen", 0L)
+        if (connected) {
+            androidAutoStatus.text = "● Android Auto เชื่อมต่อกับ YARIS MIRROR แล้ว\\nMedia Service พร้อมรับคำสั่งจากจอรถ"
+            androidAutoStatus.setTextColor(Color.rgb(105, 230, 165))
+        } else if (lastSeen > 0L) {
+            androidAutoStatus.text = "○ รอ Android Auto เชื่อมต่อ\\nพบการเชื่อมต่อล่าสุด: " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(lastSeen))
+            androidAutoStatus.setTextColor(Color.rgb(255, 207, 112))
+        } else {
+            androidAutoStatus.text = "○ ยังไม่พบการเชื่อมต่อ Android Auto\\nเมื่อรถเชื่อมต่อและเปิด YARIS MIRROR บนจอ สถานะจะเปลี่ยนอัตโนมัติ"
+            androidAutoStatus.setTextColor(Color.rgb(255, 207, 112))
+        }
     }
 
     private fun buildScreen() {
@@ -44,7 +83,12 @@ class MainActivity : Activity() {
         page.addView(label("YARIS", 14, Color.rgb(93, 211, 255), true))
         page.addView(label("MIRROR", 34, Color.WHITE, true))
         page.addView(label("SMART CONNECT • WI-FI", 11, Color.rgb(145, 165, 190), true))
-        page.addView(space(24))
+        page.addView(space(14))
+        androidAutoStatus = label("กำลังตรวจสอบสถานะ Android Auto…", 13, Color.rgb(255, 207, 112), true)
+        androidAutoStatus.setPadding(dp(14), dp(12), dp(14), dp(12))
+        androidAutoStatus.background = rounded(Color.rgb(18, 31, 50), 14, Color.rgb(43, 74, 105))
+        page.addView(androidAutoStatus, LinearLayout.LayoutParams(-1, -2))
+        page.addView(space(18))
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
