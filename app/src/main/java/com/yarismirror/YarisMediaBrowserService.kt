@@ -100,7 +100,22 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
         clientPackageName: String,
         clientUid: Int,
         rootHints: Bundle?
-    ): BrowserRoot = BrowserRoot(rootId, null)
+    ): BrowserRoot {
+        // Mark a real Android Auto MediaBrowser client connection.
+        getSharedPreferences("yaris_connection", MODE_PRIVATE).edit()
+            .putBoolean("android_auto_connected", true)
+            .putLong("android_auto_last_seen", System.currentTimeMillis())
+            .putString("android_auto_client", clientPackageName)
+            .apply()
+        return BrowserRoot(rootId, null)
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        getSharedPreferences("yaris_connection", MODE_PRIVATE).edit()
+            .putBoolean("android_auto_connected", false)
+            .apply()
+        return super.onUnbind(intent)
+    }
 
     override fun onLoadChildren(
         parentId: String,
@@ -270,6 +285,9 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
         } catch (_: Exception) {
         }
         player = null
+        getSharedPreferences("yaris_connection", MODE_PRIVATE).edit()
+            .putBoolean("android_auto_connected", false)
+            .apply()
         if (::session.isInitialized) {
             session.isActive = false
             session.release()
