@@ -60,16 +60,19 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences("yaris_connection", MODE_PRIVATE)
         val connected = prefs.getBoolean("android_auto_connected", false)
         val lastSeen = prefs.getLong("android_auto_last_seen", 0L)
-        if (connected) {
-            androidAutoStatus.text = "● Android Auto เชื่อมต่อกับ YARIS MIRROR แล้ว\nMedia Service พร้อมรับคำสั่งจากจอรถ"
-            androidAutoStatus.setTextColor(Color.rgb(105, 230, 165))
-        } else if (lastSeen > 0L) {
-            androidAutoStatus.text = "○ รอ Android Auto เชื่อมต่อ\nพบการเชื่อมต่อล่าสุด: " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(lastSeen))
-            androidAutoStatus.setTextColor(Color.rgb(255, 207, 112))
-        } else {
-            androidAutoStatus.text = "○ ยังไม่พบการเชื่อมต่อ Android Auto\nเมื่อรถเชื่อมต่อและเปิด YARIS MIRROR บนจอ สถานะจะเปลี่ยนอัตโนมัติ"
-            androidAutoStatus.setTextColor(Color.rgb(255, 207, 112))
+        val client = prefs.getString("android_auto_client", "ไม่พบข้อมูล") ?: "ไม่พบข้อมูล"
+        val event = prefs.getString("android_auto_last_event", "ยังไม่มีเหตุการณ์") ?: "ยังไม่มีเหตุการณ์"
+        val details = prefs.getString("android_auto_last_details", "") ?: ""
+        val eventTime = prefs.getLong("android_auto_last_event_time", 0L)
+        val eventClock = if (eventTime > 0L) java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(eventTime)) else "-"
+        androidAutoStatus.text = buildString {
+            append(if (connected) "● Media Browser เชื่อมต่ออยู่" else "○ Media Browser ไม่ได้เชื่อมต่ออยู่")
+            append("\\nClient: ").append(client)
+            append("\\nเหตุการณ์ล่าสุด: ").append(event).append(" @ ").append(eventClock)
+            if (details.isNotBlank()) append("\\n").append(details)
+            if (lastSeen > 0L) append("\\nพบการเรียก onGetRoot ล่าสุด: ").append(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(lastSeen)))
         }
+        androidAutoStatus.setTextColor(if (connected) Color.rgb(105, 230, 165) else Color.rgb(255, 207, 112))
     }
 
     private fun buildScreen() {
@@ -135,7 +138,7 @@ class MainActivity : Activity() {
         page.addView(space(12))
         page.addView(label("Android Auto ใช้เปิดหน้า YARIS MIRROR และเล่นสื่อเสียงจากเพลย์ลิสต์ได้ตามข้อกำหนด Google • SCREEN ส่งภาพผ่าน Wi-Fi ไปยังจอที่มีตัวรับภาพเท่านั้น ไม่สามารถส่งภาพสะท้อนผ่าน Android Auto ได้", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
-        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.6", 10, Color.rgb(100, 125, 155), true))
+        page.addView(label("YARIS MIRROR • UNIVERSAL • VERSION 0.9.7", 10, Color.rgb(100, 125, 155), true))
         setContentView(scroll)
     }
 
