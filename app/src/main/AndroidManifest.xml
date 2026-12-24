@@ -47,17 +47,5 @@
             android:label="YARIS MIRROR Browser"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize" />
 
-        <service
-            android:name=".YarisCarAppService"
-            android:exported="true"
-            android:label="YARIS MIRROR">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.IOT" />
-            </intent-filter>
-            <meta-data
-                android:name="androidx.car.app.minCarApiLevel"
-                android:value="1" />
-        </service>
     </application>
 </manifest>
