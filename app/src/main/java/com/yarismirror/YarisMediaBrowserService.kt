@@ -17,99 +17,267 @@ import org.json.JSONObject
 class YarisMediaBrowserService : MediaBrowserServiceCompat() {
     private lateinit var session: MediaSessionCompat
     private var player: MediaPlayer? = null
+
     private val rootId = "yaris_root"
+    private val playlistId = "yaris_playlist"
 
     override fun onCreate() {
         super.onCreate()
+
         session = MediaSessionCompat(this, "YARIS_MIRROR").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
-                    val index = mediaId?.toIntOrNull() ?: return
-                    val item = playlist().optJSONObject(index) ?: return
+                    val index = mediaId?.toIntOrNull()
+                    val item = index?.let { playlist().optJSONObject(it) }
+                    if (item == null) {
+                        setErrorState("ไม่พบรายการสื่อ กรุณานำเข้าเพลย์ลิสต์ M3U บนโทรศัพท์")
+                        return
+                    }
                     playItem(item)
                 }
-                override fun onPlay() { player?.start(); updateState(PlaybackStateCompat.STATE_PLAYING) }
-                override fun onPause() { player?.pause(); updateState(PlaybackStateCompat.STATE_PAUSED) }
-                override fun onStop() { player?.stop(); updateState(PlaybackStateCompat.STATE_STOPPED) }
+
+                override fun onPlay() {
+                    val current = player
+                    if (current == null) {
+                        setErrorState("กรุณาเลือกสื่อจากเพลย์ลิสต์ก่อน")
+                        return
+                    }
+                    try {
+                        current.start()
+                        updateState(PlaybackStateCompat.STATE_PLAYING)
+                    } catch (_: IllegalStateException) {
+                        setErrorState("ไม่สามารถเล่นรายการนี้ได้")
+                    }
+                }
+
+                override fun onPause() {
+                    try {
+                        player?.pause()
+                        updateState(PlaybackStateCompat.STATE_PAUSED)
+                    } catch (_: Exception) {
+                        setErrorState("หยุดพักสื่อไม่สำเร็จ")
+                    }
+                }
+
+                override fun onStop() {
+                    try {
+                        player?.stop()
+                        updateState(PlaybackStateCompat.STATE_STOPPED)
+                    } catch (_: Exception) {
+                        updateState(PlaybackStateCompat.STATE_STOPPED)
+                    }
+                }
             })
-            setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS)
-            setSessionActivity(PendingIntent.getActivity(this@YarisMediaBrowserService, 0,
-                Intent(this@YarisMediaBrowserService, MainActivity::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+
+            setFlags(
+                MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or
+                    MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS
+            )
+            setSessionActivity(
+                PendingIntent.getActivity(
+                    this@YarisMediaBrowserService,
+                    0,
+                    Intent(this@YarisMediaBrowserService, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             isActive = true
         }
-        setSessionToken(session.sessionToken)
+
+        sessionToken = session.sessionToken
         updateState(PlaybackStateCompat.STATE_NONE)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == "com.yarismirror.REFRESH") notifyChildrenChanged(rootId)
+        if (intent?.action == "com.yarismirror.REFRESH") {
+            notifyChildrenChanged(rootId)
+            notifyChildrenChanged(playlistId)
+        }
         return START_NOT_STICKY
     }
 
-    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?): BrowserRoot? = BrowserRoot(rootId, null)
+    override fun onGetRoot(
+        clientPackageName: String,
+        clientUid: Int,
+        rootHints: Bundle?
+    ): BrowserRoot = BrowserRoot(rootId, null)
 
-    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaBrowserCompat.MediaItem>>) {
+    override fun onLoadChildren(
+        parentId: String,
+        result: Result<MutableList<MediaBrowserCompat.MediaItem>>
+    ) {
         val items = mutableListOf<MediaBrowserCompat.MediaItem>()
-        if (parentId == rootId) {
-            val list = playlist()
-            for (index in 0 until list.length()) {
-                val item = list.optJSONObject(index) ?: continue
-                val description = MediaDescriptionCompat.Builder()
-                    .setMediaId(index.toString()).setTitle(item.optString("title", "สื่อ " + (index + 1)))
-                    .setSubtitle("YARIS MIRROR • แตะเพื่อเล่น")
-                    .setIconUri(android.net.Uri.parse("android.resource://" + packageName + "/" + R.drawable.ic_yaris_mirror))
+
+        when (parentId) {
+            rootId -> {
+                val folder = MediaDescriptionCompat.Builder()
+                    .setMediaId(playlistId)
+                    .setTitle("เพลย์ลิสต์ของฉัน")
+                    .setSubtitle("รายการเสียงที่นำเข้าจากโทรศัพท์")
+                    .setIconUri(
+                        android.net.Uri.parse(
+                            "android.resource://$packageName/${R.drawable.ic_yaris_mirror}"
+                        )
+                    )
                     .build()
-                items.add(MediaBrowserCompat.MediaItem(description, MediaBrowserCompat.MediaItem.FLAG_PLAYABLE))
+                items.add(
+                    MediaBrowserCompat.MediaItem(
+                        folder,
+                        MediaBrowserCompat.MediaItem.FLAG_BROWSABLE
+                    )
+                )
+                result.sendResult(items)
             }
-            if (items.isEmpty()) {
-                val description = MediaDescriptionCompat.Builder().setMediaId("empty")
-                    .setTitle("ยังไม่มีเพลย์ลิสต์").setSubtitle("เปิด YARIS MIRROR บนโทรศัพท์เพื่อนำเข้า M3U").build()
-                items.add(MediaBrowserCompat.MediaItem(description, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE))
+
+            playlistId -> {
+                val list = playlist()
+                if (list.length() == 0) {
+                    setErrorState("ยังไม่มีเพลย์ลิสต์ กรุณาเปิด YARIS MIRROR บนโทรศัพท์และนำเข้าไฟล์ M3U")
+                    // Android Auto expects a null result when this browse node has no content.
+                    result.sendResult(null)
+                    return
+                }
+
+                for (index in 0 until list.length()) {
+                    val item = list.optJSONObject(index) ?: continue
+                    val url = item.optString("url").trim()
+                    if (url.isBlank()) continue
+
+                    val description = MediaDescriptionCompat.Builder()
+                        .setMediaId(index.toString())
+                        .setTitle(item.optString("title", "สื่อ ${index + 1}"))
+                        .setSubtitle("YARIS MIRROR • แตะเพื่อเล่นเสียง")
+                        .setIconUri(
+                            android.net.Uri.parse(
+                                "android.resource://$packageName/${R.drawable.ic_yaris_mirror}"
+                            )
+                        )
+                        .build()
+
+                    items.add(
+                        MediaBrowserCompat.MediaItem(
+                            description,
+                            MediaBrowserCompat.MediaItem.FLAG_PLAYABLE
+                        )
+                    )
+                }
+
+                if (items.isEmpty()) {
+                    setErrorState("ไม่พบ URL สื่อที่ใช้งานได้ในเพลย์ลิสต์ M3U")
+                    result.sendResult(null)
+                } else {
+                    result.sendResult(items)
+                }
             }
+
+            else -> result.sendResult(items)
         }
-        result.sendResult(items)
     }
 
     private fun playlist(): JSONArray {
-        val raw = getSharedPreferences("yaris_media", MODE_PRIVATE).getString("playlist_json", "[]") ?: "[]"
-        return try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+        val raw = getSharedPreferences("yaris_media", MODE_PRIVATE)
+            .getString("playlist_json", "[]") ?: "[]"
+        return try {
+            JSONArray(raw)
+        } catch (_: Exception) {
+            JSONArray()
+        }
     }
 
     private fun playItem(item: JSONObject) {
-        val url = item.optString("url")
-        if (url.isBlank()) return
+        val url = item.optString("url").trim()
+        if (url.isBlank()) {
+            setErrorState("ลิงก์สื่อว่างเปล่า")
+            return
+        }
+
         try {
             player?.release()
             player = MediaPlayer().apply {
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                setDataSource(url)
-                setOnPreparedListener {
-                    it.start()
-                    session.setMetadata(MediaMetadataCompat.Builder()
-                        .putString(MediaMetadataCompat.METADATA_KEY_TITLE, item.optString("title"))
-                        .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "YARIS MIRROR").build())
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                setOnPreparedListener { mediaPlayer ->
+                    mediaPlayer.start()
+                    session.setMetadata(
+                        MediaMetadataCompat.Builder()
+                            .putString(
+                                MediaMetadataCompat.METADATA_KEY_TITLE,
+                                item.optString("title", "YARIS MIRROR")
+                            )
+                            .putString(
+                                MediaMetadataCompat.METADATA_KEY_ARTIST,
+                                "YARIS MIRROR"
+                            )
+                            .build()
+                    )
                     updateState(PlaybackStateCompat.STATE_PLAYING)
                 }
-                setOnCompletionListener { updateState(PlaybackStateCompat.STATE_STOPPED) }
-                setOnErrorListener { _, _, _ -> updateState(PlaybackStateCompat.STATE_ERROR); true }
+                setOnCompletionListener {
+                    updateState(PlaybackStateCompat.STATE_STOPPED)
+                }
+                setOnErrorListener { _, _, _ ->
+                    setErrorState("เล่นสื่อไม่ได้ ตรวจสอบลิงก์และการเชื่อมต่ออินเทอร์เน็ต")
+                    true
+                }
+                setDataSource(url)
                 prepareAsync()
             }
             updateState(PlaybackStateCompat.STATE_BUFFERING)
-        } catch (_: Exception) { updateState(PlaybackStateCompat.STATE_ERROR) }
+        } catch (_: Exception) {
+            setErrorState("เปิดสื่อไม่สำเร็จ ตรวจสอบรูปแบบ URL ในไฟล์ M3U")
+        }
+    }
+
+    private fun setErrorState(message: String) {
+        session.setPlaybackState(
+            PlaybackStateCompat.Builder()
+                .setActions(
+                    PlaybackStateCompat.ACTION_PLAY or
+                        PlaybackStateCompat.ACTION_PAUSE or
+                        PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+                )
+                .setErrorMessage(PlaybackStateCompat.ERROR_CODE_APP_ERROR, message)
+                .setState(PlaybackStateCompat.STATE_ERROR, 0L, 0f)
+                .build()
+        )
     }
 
     private fun updateState(state: Int) {
-        val actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
-            PlaybackStateCompat.ACTION_PLAY_PAUSE or PlaybackStateCompat.ACTION_STOP or PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
-        session.setPlaybackState(PlaybackStateCompat.Builder().setActions(actions)
-            .setState(state, if (player?.isPlaying == true) player?.currentPosition?.toLong() ?: 0L else 0L, 1f).build())
+        val actions =
+            PlaybackStateCompat.ACTION_PLAY or
+                PlaybackStateCompat.ACTION_PAUSE or
+                PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                PlaybackStateCompat.ACTION_STOP or
+                PlaybackStateCompat.ACTION_PLAY_FROM_MEDIA_ID
+
+        val position = try {
+            if (player?.isPlaying == true) player?.currentPosition?.toLong() ?: 0L else 0L
+        } catch (_: Exception) {
+            0L
+        }
+
+        session.setPlaybackState(
+            PlaybackStateCompat.Builder()
+                .setActions(actions)
+                .setState(state, position, if (state == PlaybackStateCompat.STATE_PLAYING) 1f else 0f)
+                .build()
+        )
     }
 
     override fun onDestroy() {
-        player?.release()
-        session.release()
+        try {
+            player?.release()
+        } catch (_: Exception) {
+        }
+        player = null
+        if (::session.isInitialized) {
+            session.isActive = false
+            session.release()
+        }
         super.onDestroy()
     }
 }
