@@ -132,9 +132,8 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
             playlistId -> {
                 val list = playlist()
                 if (list.length() == 0) {
-                    setErrorState("ยังไม่มีเพลย์ลิสต์ กรุณาเปิด YARIS MIRROR บนโทรศัพท์และนำเข้าไฟล์ M3U")
-                    // Android Auto expects a null result when this browse node has no content.
-                    result.sendResult(null)
+                    // An empty browse result is valid; do not fail the Android Auto browse request.
+                    result.sendResult(items)
                     return
                 }
 
@@ -162,12 +161,9 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
                     )
                 }
 
-                if (items.isEmpty()) {
-                    setErrorState("ไม่พบ URL สื่อที่ใช้งานได้ในเพลย์ลิสต์ M3U")
-                    result.sendResult(null)
-                } else {
-                    result.sendResult(items)
-                }
+                // Always complete the browse request with a list, even when no playable
+                // entries remain after validation.
+                result.sendResult(items)
             }
 
             else -> result.sendResult(items)
