@@ -41,14 +41,14 @@ private class YarisHomeScreen(carContext: CarContext) : Screen(carContext) {
             .addItem(
                 GridItem.Builder()
                     .setTitle("ตั้งค่าการเชื่อมต่อ")
-                    .setText("เปิดแอปบนโทรศัพท์")
+                    .setText("ตั้งค่าบนโทรศัพท์ก่อนเริ่มใช้งาน")
                     .setImage(
                         CarIcon.Builder(
                             IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_manage)
                         ).build(),
                         GridItem.IMAGE_TYPE_ICON
                     )
-                    .setOnClickListener { openPhoneApp() }
+                    .setOnClickListener { screenManager.push(YarisInfoScreen(carContext)) }
                     .build()
             )
             .addItem(
@@ -79,11 +79,6 @@ private class YarisHomeScreen(carContext: CarContext) : Screen(carContext) {
             .build()
     }
 
-    private fun openPhoneApp() {
-        val intent = Intent(carContext, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        carContext.startActivity(intent)
-    }
 }
 
 private class YarisInfoScreen(carContext: CarContext) : Screen(carContext) {
@@ -99,16 +94,6 @@ private class YarisInfoScreen(carContext: CarContext) : Screen(carContext) {
             .setHeader(
                 Header.Builder()
                     .setStartHeaderAction(Action.BACK)
-                    .build()
-            )
-            .addAction(
-                Action.Builder()
-                    .setTitle("เปิดแอปบนโทรศัพท์")
-                    .setOnClickListener {
-                        val intent = Intent(carContext, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        carContext.startActivity(intent)
-                    }
                     .build()
             )
             .build()
