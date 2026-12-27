@@ -2,7 +2,7 @@ name: Build YARIS MIRROR APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, yaris-mirror-android-auto-iot ]
+    branches: [ main, yaris-mirror-android-auto-iot, feature/yaris-dashboard ]
     paths:
       - 'app/**'
       - '*.gradle.kts'
