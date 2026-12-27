@@ -18,6 +18,11 @@
             android:resource="@xml/automotive_app_desc" />
 
         <activity
+            android:name=".DashboardActivity"
+            android:exported="false"
+            android:label="YARIS MIRROR Dashboard" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
