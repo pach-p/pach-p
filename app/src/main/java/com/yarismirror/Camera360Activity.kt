@@ -5,11 +5,14 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.hardware.usb.UsbConstants
+import android.hardware.usb.UsbManager
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Button
 
 /**
  * Camera integration status screen.
@@ -17,6 +20,7 @@ import android.widget.TextView
  * A vehicle-specific, isolated video interface must be validated before live preview is enabled.
  */
 class Camera360Activity : Activity() {
+    private lateinit var usbStatus: TextView
     private val bg = Color.rgb(10, 12, 16)
     private val panel = Color.rgb(23, 26, 32)
     private val panel2 = Color.rgb(30, 34, 41)
@@ -68,6 +72,28 @@ class Camera360Activity : Activity() {
         status.addView(row("แสดงบนจอ Pioneer", "ใช้ระบบแสดงภาพเดิมของรถ", accent))
         content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
+        val usbCard = card()
+        usbCard.addView(text("ตรวจหาอุปกรณ์รับภาพ USB", 15, white, true))
+        usbStatus = text("ยังไม่ได้ตรวจหาอุปกรณ์", 12, muted, false).apply {
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        usbCard.addView(usbStatus)
+        val scan = TextView(this).apply {
+            text = "สแกนอุปกรณ์ USB อีกครั้ง"
+            textSize = 13f
+            setTextColor(white)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            background = rounded(Color.rgb(38, 75, 112), 12, accent)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { scanUsbDevices() }
+        }
+        usbCard.addView(scan)
+        content.addView(usbCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+        scanUsbDevices()
+
         val plan = card()
         plan.addView(text("แผนเชื่อมต่อที่ปลอดภัย", 15, white, true))
         plan.addView(text(
@@ -100,6 +126,32 @@ class Camera360Activity : Activity() {
 
         val scroll = ScrollView(this).apply { addView(content) }
         setContentView(scroll)
+    }
+
+    private fun scanUsbDevices() {
+        val manager = getSystemService(USB_SERVICE) as UsbManager
+        val devices = manager.deviceList.values.toList()
+        if (devices.isEmpty()) {
+            usbStatus.text = "ไม่พบอุปกรณ์ USB ที่เชื่อมต่อกับโทรศัพท์\\nหมายเหตุ: การไม่พบอุปกรณ์ไม่ได้แปลว่ากล่อง PVM ไม่มีอยู่ เพราะกล้องโรงงานไม่ได้เชื่อม USB เข้ามือถือโดยตรง"
+            usbStatus.setTextColor(muted)
+            return
+        }
+        val videoDevices = devices.filter { device ->
+            (0 until device.interfaceCount).any { index ->
+                device.getInterface(index).interfaceClass == UsbConstants.USB_CLASS_VIDEO
+            }
+        }
+        val lines = devices.map { device ->
+            val isVideo = (0 until device.interfaceCount).any { index ->
+                device.getInterface(index).interfaceClass == UsbConstants.USB_CLASS_VIDEO
+            }
+            "• ${device.deviceName} (VID:${device.vendorId}, PID:${device.productId})" +
+                if (isVideo) " — USB Video Class" else " — ไม่ระบุเป็นกล้องวิดีโอ"
+        }
+        usbStatus.text = lines.joinToString("\\n") +
+            if (videoDevices.isEmpty()) "\\n\\nยังไม่พบ USB Video Class Capture Device" else
+                "\\n\\nพบอุปกรณ์ USB Video Class ${videoDevices.size} ตัว แต่ยังต้องตรวจสอบการรองรับภาพสดและรูปแบบสัญญาณ"
+        usbStatus.setTextColor(if (videoDevices.isEmpty()) warning else accent)
     }
 
     private fun card() = LinearLayout(this).apply {
