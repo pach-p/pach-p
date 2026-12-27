@@ -200,6 +200,7 @@ class DashboardActivity : Activity() {
         row.addView(quickAction("YouTube", "▶") { launchPackage("com.google.android.youtube") }, LinearLayout.LayoutParams(0, dp(65), 1f))
         row.addView(quickAction("Phone", "☎") { openDialer() }, LinearLayout.LayoutParams(0, dp(65), 1f))
         row.addView(quickAction("Settings", "⚙") { showSettings() }, LinearLayout.LayoutParams(0, dp(65), 1f))
+        row.addView(quickAction("360 Cam", "◎") { startActivity(Intent(this, Camera360Activity::class.java)) }, LinearLayout.LayoutParams(0, dp(65), 1f))
         quick.addView(row)
         wrap.addView(quick, LinearLayout.LayoutParams(-1, dp(105)).apply { topMargin = dp(10) })
 
