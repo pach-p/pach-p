@@ -18,6 +18,11 @@
             android:resource="@xml/automotive_app_desc" />
 
         <activity
+            android:name=".Camera360Activity"
+            android:exported="false"
+            android:label="YARIS MIRROR 360 Camera" />
+
+        <activity
             android:name=".DashboardActivity"
             android:exported="false"
             android:label="YARIS MIRROR Dashboard" />
