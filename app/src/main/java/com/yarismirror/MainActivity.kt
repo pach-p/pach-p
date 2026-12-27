@@ -100,7 +100,7 @@ class MainActivity : Activity() {
         hero.addView(label("จัดกลุ่มช่องและเล่นเสียงผ่าน Android Auto", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
         page.addView(hero, LinearLayout.LayoutParams(-1, dp(145)))
         page.addView(space(12))
-        page.addView(actionButton("เปิด Custom Dashboard", "หน้าปัดใหม่พร้อมนาฬิกาและทางลัดแอป") {
+        page.addView(actionButton("เปิด Smart Cockpit Dashboard", "หน้าจอแนว Tesla • Vehicle / Maps / Media / Quick Access") {
             startActivity(Intent(this, DashboardActivity::class.java))
         })
         page.addView(space(22))
