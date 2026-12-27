@@ -350,6 +350,7 @@ class DashboardActivity : Activity() {
             paint.style = Paint.Style.FILL
             canvas.drawPath(body, paint)
 
+            // Keep all illustration coordinates as Float values for Android Canvas APIs.
             val glass = Path().apply {
                 moveTo(w * 0.30f, h * 0.53f)
                 lineTo(w * 0.38f, h * 0.43f)
