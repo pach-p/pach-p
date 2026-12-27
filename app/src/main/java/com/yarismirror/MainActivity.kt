@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -120,6 +121,23 @@ class MainActivity : Activity() {
         page.addView(space(16))
         page.addView(label("QUICK LAUNCH", 12, Color.rgb(145, 165, 190), true))
         page.addView(space(8))
+        tileRow(
+            tile("♫", "IPTV / M3U", "นำเข้าและจัดการเพลย์ลิสต์") { pickPlaylist() },
+            tile("▣", "Smart Cockpit", "Dashboard บนมือถือ") { startActivity(Intent(this, DashboardActivity::class.java)) }
+        )
+        tileRow(
+            tile("◉", "Browser", "เว็บเบราว์เซอร์มือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) },
+            tile("⌖", "Maps", "เปิดแผนที่ถ้าติดตั้งไว้") { openPackage("com.google.android.apps.maps") }
+        )
+
+        page.addView(space(14))
+        page.addView(label("แอปทั้งหมดในเครื่อง", 16, Color.WHITE, true))
+        page.addView(label("รายการนี้ดึงจากแอปที่ติดตั้งและเปิดใช้งานได้จริงในโทรศัพท์", 11, Color.rgb(153, 177, 203), false))
+        page.addView(space(8))
+        addInstalledApps(page)
+
+        page.addView(space(4))
+        playlistStatus = label("กำลังตรวจสอบเพลย์ลิสต์…", 12, Color.rgb(255, 207, 112), true)
 
         fun tile(symbol: String, title: String, subtitle: String, action: () -> Unit): View {
             val card = LinearLayout(this).apply {
@@ -194,6 +212,56 @@ class MainActivity : Activity() {
         setContentView(scroll)
     }
 
+    private fun addInstalledApps(page: LinearLayout) {
+        val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val activities = try {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(query, 0)
+        } catch (_: Exception) {
+            emptyList()
+        }.distinctBy { it.activityInfo.packageName }
+            .sortedBy { it.loadLabel(packageManager).toString().lowercase(java.util.Locale.getDefault()) }
+
+        if (activities.isEmpty()) {
+            page.addView(label("ไม่พบแอปที่เปิดใช้งานได้ในเครื่อง", 12, Color.rgb(255, 207, 112), false))
+            return
+        }
+
+        activities.forEach { info ->
+            val appName = info.loadLabel(packageManager).toString()
+            val packageName = info.activityInfo.packageName
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = rounded(Color.rgb(18, 31, 50), 13, Color.rgb(43, 74, 105))
+                isClickable = true
+                isFocusable = true
+                minimumHeight = dp(62)
+                setOnClickListener {
+                    try {
+                        val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setClassName(packageName, info.activityInfo.name)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(launch)
+                    } catch (e: Exception) {
+                        Toast.makeText(this@MainActivity, "เปิด $appName ไม่สำเร็จ", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            val icon = ImageView(this).apply {
+                try { setImageDrawable(info.loadIcon(packageManager)) } catch (_: Exception) {}
+                scaleType = ImageView.ScaleType.FIT_CENTER
+            }
+            row.addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(12) })
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            texts.addView(label(appName, 14, Color.WHITE, true))
+            texts.addView(label(packageName, 9, Color.rgb(130, 157, 185), false))
+            row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(label("เปิด ›", 11, Color.rgb(93, 211, 255), true))
+            page.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+    }
     private fun pickPlaylist() {
         val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
