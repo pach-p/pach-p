@@ -17,11 +17,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import java.net.NetworkInterface
 import android.net.Uri
+import org.json.JSONArray
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var address: TextView
     private lateinit var androidAutoStatus: TextView
+    private lateinit var playlistStatus: TextView
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusPoll = object : Runnable {
         override fun run() {
@@ -42,6 +44,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshAndroidAutoStatus()
+        refreshPlaylistStatus()
         statusHandler.removeCallbacks(statusPoll)
         statusHandler.post(statusPoll)
     }
@@ -69,6 +72,19 @@ class MainActivity : Activity() {
             if (lastSeen > 0L) append("\nพบการเรียก onGetRoot ล่าสุด: ").append(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(lastSeen)))
         }
         androidAutoStatus.setTextColor(if (connected) Color.rgb(105, 230, 165) else Color.rgb(255, 207, 112))
+    }
+
+    private fun refreshPlaylistStatus() {
+        if (!::playlistStatus.isInitialized) return
+        val raw = getSharedPreferences("yaris_media", MODE_PRIVATE)
+            .getString("playlist_json", "[]") ?: "[]"
+        val count = try { JSONArray(raw).length() } catch (_: Exception) { 0 }
+        playlistStatus.text = if (count > 0) {
+            "● พร้อมใช้งานบน Android Auto • มี $count ช่องในเพลย์ลิสต์"
+        } else {
+            "ยังไม่มีช่อง IPTV • ต้องนำเข้าไฟล์ M3U/M3U8 บนมือถือก่อน แล้วเปิด Android Auto ใหม่"
+        }
+        playlistStatus.setTextColor(if (count > 0) Color.rgb(105, 230, 165) else Color.rgb(255, 207, 112))
     }
 
     private fun buildScreen() {
@@ -99,6 +115,11 @@ class MainActivity : Activity() {
         hero.addView(label("M3U • IPTV • HLS", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
         hero.addView(label("จัดกลุ่มช่องและเล่นเสียงผ่าน Android Auto", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
         page.addView(hero, LinearLayout.LayoutParams(-1, dp(145)))
+        page.addView(space(12))
+        playlistStatus = label("กำลังตรวจสอบเพลย์ลิสต์…", 12, Color.rgb(255, 207, 112), true)
+        playlistStatus.setPadding(dp(14), dp(12), dp(14), dp(12))
+        playlistStatus.background = rounded(Color.rgb(18, 31, 50), 14, Color.rgb(43, 74, 105))
+        page.addView(playlistStatus, LinearLayout.LayoutParams(-1, -2))
         page.addView(space(12))
         page.addView(actionButton("เปิด Smart Cockpit Dashboard", "หน้าจอแนว Tesla • Vehicle / Maps / Media / Quick Access") {
             startActivity(Intent(this, DashboardActivity::class.java))
@@ -132,8 +153,8 @@ class MainActivity : Activity() {
             startActivityForResult(pick, playlistRequest)
         })
         page.addView(space(18))
-        page.addView(label("วิธีใช้งาน IPTV บนจอรถ", 14, Color.WHITE, true))
-        page.addView(label("1. นำเข้าไฟล์ M3U/M3U8 บนโทรศัพท์\n2. เชื่อมต่อ Android Auto\n3. เปิด YARIS MIRROR ในรายการ Media\n4. เลือก เพลย์ลิสต์ IPTV → ทุกช่อง หรือกลุ่มช่อง → แตะช่องเพื่อเล่นเสียง\n5. ใช้ปุ่มเล่น/หยุด/ถัดไปจากหน้าจอหรือพวงมาลัย", 12, Color.rgb(160, 178, 200), false))
+        page.addView(label("วิธีใช้งาน YARIS MIRROR บน Android Auto", 14, Color.WHITE, true))
+        page.addView(label("1. นำเข้าไฟล์ M3U/M3U8 บนมือถือ\n2. ตรวจสอบว่าจำนวนช่องมากกว่า 0\n3. เชื่อมต่อ Android Auto แล้วเปิด YARIS MIRROR ในแท็บ Media\n4. เลือก เพลย์ลิสต์ IPTV → ทุกช่อง หรือกลุ่มช่อง\n5. แตะรายการเพื่อเล่นเสียง และใช้ปุ่มควบคุมบนจอรถ", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
         page.addView(label("หมายเหตุ: Android Auto แสดงรายการสื่อและเล่นเสียงตามข้อกำหนดของ Google ไม่ใช่ภาพวิดีโอเต็มจอหรือ Browser", 12, Color.rgb(160, 178, 200), false))
         page.addView(space(12))
@@ -168,6 +189,7 @@ class MainActivity : Activity() {
             val items = M3uParser.parse(content)
             getSharedPreferences("yaris_media", MODE_PRIVATE).edit().putString("playlist_json", items.toString()).apply()
             try { startService(Intent(this, YarisMediaBrowserService::class.java).setAction("com.yarismirror.REFRESH")) } catch (_: Exception) {}
+            refreshPlaylistStatus()
             Toast.makeText(this, "นำเข้าสำเร็จ ${items.length()} ช่อง • จัดกลุ่มอัตโนมัติ", Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
             Toast.makeText(this, "อ่านเพลย์ลิสต์ไม่สำเร็จ: ${e.message ?: ""}", Toast.LENGTH_LONG).show()
