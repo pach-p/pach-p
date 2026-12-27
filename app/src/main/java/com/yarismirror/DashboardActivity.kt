@@ -350,7 +350,7 @@ class DashboardActivity : Activity() {
             canvas.drawPath(body, paint)
 
             val glass = Path().apply {
-                moveTo(w * 0.30, h * 0.53f)
+                moveTo(w * 0.30f, h * 0.53f)
                 lineTo(w * 0.38f, h * 0.43f)
                 lineTo(w * 0.49f, h * 0.43f)
                 lineTo(w * 0.49f, h * 0.54f)
