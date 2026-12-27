@@ -121,14 +121,10 @@ class MainActivity : Activity() {
         page.addView(space(16))
         page.addView(label("QUICK LAUNCH", 12, Color.rgb(145, 165, 190), true))
         page.addView(space(8))
-        tileRow(
-            tile("♫", "IPTV / M3U", "นำเข้าและจัดการเพลย์ลิสต์") { pickPlaylist() },
-            tile("▣", "Smart Cockpit", "Dashboard บนมือถือ") { startActivity(Intent(this, DashboardActivity::class.java)) }
-        )
-        tileRow(
-            tile("◉", "Browser", "เว็บเบราว์เซอร์มือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) },
-            tile("⌖", "Maps", "เปิดแผนที่ถ้าติดตั้งไว้") { openPackage("com.google.android.apps.maps") }
-        )
+        page.addView(actionButton("♫  IPTV / M3U", "นำเข้าและจัดการเพลย์ลิสต์") { pickPlaylist() })
+        page.addView(actionButton("▣  Smart Cockpit", "Dashboard บนมือถือ") { startActivity(Intent(this, DashboardActivity::class.java)) })
+        page.addView(actionButton("◉  Browser", "เว็บเบราว์เซอร์มือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) })
+        page.addView(actionButton("⌖  Maps", "เปิดแผนที่ถ้าติดตั้งไว้") { openPackage("com.google.android.apps.maps") })
 
         page.addView(space(14))
         page.addView(label("แอปทั้งหมดในเครื่อง", 16, Color.WHITE, true))
