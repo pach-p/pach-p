@@ -99,6 +99,10 @@ class MainActivity : Activity() {
         hero.addView(label("M3U • IPTV • HLS", 25, Color.WHITE, true).apply { gravity = Gravity.CENTER })
         hero.addView(label("จัดกลุ่มช่องและเล่นเสียงผ่าน Android Auto", 12, Color.rgb(180, 196, 215), false).apply { gravity = Gravity.CENTER })
         page.addView(hero, LinearLayout.LayoutParams(-1, dp(145)))
+        page.addView(space(12))
+        page.addView(actionButton("เปิด Custom Dashboard", "หน้าปัดใหม่พร้อมนาฬิกาและทางลัดแอป") {
+            startActivity(Intent(this, DashboardActivity::class.java))
+        })
         page.addView(space(22))
 
         status = label("สถานะ: ยังไม่ได้เริ่มแชร์หน้าจอ", 13, Color.rgb(255, 207, 112), true)
