@@ -10,6 +10,7 @@ import android.support.v4.media.MediaDescriptionCompat
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -188,6 +189,9 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
         try {
             if (player == null) {
                 player = ExoPlayer.Builder(this).build().apply {
+                    // Request audio focus and route playback through the active Android Auto audio output.
+                    setAudioAttributes(AudioAttributes.DEFAULT, true)
+                    volume = 1.0f
                     trackSelectionParameters = trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
                         .build()
@@ -207,6 +211,7 @@ class YarisMediaBrowserService : MediaBrowserServiceCompat() {
                         }
 
                         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                            recordDiagnostic("PLAYER_ERROR", "${error.errorCodeName}: ${error.message ?: "no detail"}")
                             setErrorState("เล่นสตรีมไม่ได้: ${error.errorCodeName}")
                         }
                     })
