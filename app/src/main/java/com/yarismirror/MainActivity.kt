@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(18), dp(18), dp(18))
             background = rounded(Color.rgb(15, 43, 69), 20, Color.rgb(44, 133, 188))
         }
-        hero.addView(label("YOUR DRIVE • YOUR MEDIA", 10, Color.rgb(125, 214, 255), true))
+        hero.addView(label("VIDEO HUB • YOUR DRIVE • YOUR MEDIA", 10, Color.rgb(125, 214, 255), true))
         hero.addView(label("Smart Car Hub", 26, Color.WHITE, true))
         hero.addView(label("จัดการแอปและสื่อจากมือถือ แล้วส่งเฉพาะฟังก์ชันที่ Android Auto รองรับไปยังจอรถ", 12, Color.rgb(190, 210, 230), false))
         page.addView(hero, LinearLayout.LayoutParams(-1, -2))
@@ -150,6 +150,10 @@ class MainActivity : Activity() {
         )
         tileRow(
             tile("▶", "YouTube", "เปิดบนมือถือ") { openPackage("com.google.android.youtube") },
+            tile("N", "Netflix", "เปิดบนมือถือ") { openPackage("com.netflix.mediaclient") }
+        )
+        tileRow(
+            tile("♪", "TikTok", "เปิดบนมือถือ") { openPackage("com.zhiliaoapp.musically") },
             tile("◉", "Browser", "เว็บเบราว์เซอร์มือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) }
         )
         tileRow(
