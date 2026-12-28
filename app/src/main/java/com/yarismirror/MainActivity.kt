@@ -113,11 +113,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("YARIS MIRROR", 23, Color.WHITE, true))
-        brand.addView(label("SMART DRIVE  •  PHONE HUB", 10, accent, true))
+        brand.addView(label("YARIS MIRROR", 25, Color.WHITE, true))
+        brand.addView(label("PREMIUM SMART COCKPIT  /  PHONE HUB", 9, Color.rgb(111, 205, 245), true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val version = TextView(this).apply {
-            text = "BETA 1.0"
+            text = "SMART HUB"
             textSize = 9f
             setTextColor(accent)
             typeface = Typeface.DEFAULT_BOLD
@@ -126,21 +126,33 @@ class MainActivity : Activity() {
         }
         header.addView(version)
         page.addView(header)
-        page.addView(space(18))
+        page.addView(space(16))
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        welcome.addView(label("YOUR DRIVE, REIMAGINED", 10, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+        welcome.addView(label(java.text.SimpleDateFormat("EEE, d MMM", java.util.Locale("th", "TH")).format(java.util.Date()).uppercase(java.util.Locale.getDefault()), 9, Color.rgb(128, 157, 184), true))
+        page.addView(welcome)
+        page.addView(space(10))
 
         // Connection status panel
         val connectionCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(15), dp(13), dp(15), dp(13))
-            background = rounded(panel, 18, Color.rgb(43, 74, 105))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(18, 34, 52), Color.rgb(14, 25, 40))).apply {
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.rgb(43, 91, 121))
+            }
         }
         val connectionHead = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        connectionHead.addView(label("การเชื่อมต่อ Android Auto", 14, Color.WHITE, true),
+        connectionHead.addView(label("CONNECTION CENTER", 11, Color.WHITE, true),
             LinearLayout.LayoutParams(0, -2, 1f))
-        connectionHead.addView(label("LIVE STATUS", 9, accent, true))
+        connectionHead.addView(label("● LIVE", 9, Color.rgb(93, 220, 170), true))
         connectionCard.addView(connectionHead)
         androidAutoStatus = label("กำลังตรวจสอบสถานะ…", 11, Color.rgb(255, 207, 112), false)
         androidAutoStatus.setPadding(0, dp(8), 0, 0)
@@ -158,15 +170,23 @@ class MainActivity : Activity() {
                 setStroke(dp(1), Color.rgb(55, 137, 181))
             }
         }
-        hero.addView(label("YOUR CAR • YOUR CONTROL", 10, Color.rgb(137, 222, 255), true))
-        hero.addView(label("ทุกฟังก์ชัน\nรวมไว้ในที่เดียว", 25, Color.WHITE, true).apply {
-            setPadding(0, dp(7), 0, dp(5))
+        hero.addView(label("YARIS CROSS  /  DIGITAL EXPERIENCE", 9, Color.rgb(151, 224, 255), true))
+        hero.addView(label("Your car.\nYour digital world.", 27, Color.WHITE, true).apply {
+            setPadding(0, dp(9), 0, dp(7))
         })
-        hero.addView(label("จัดการแอป สื่อ และเครื่องมือรถจากโทรศัพท์ของคุณ", 11, Color.rgb(197, 218, 237), false))
+        hero.addView(label("ศูนย์รวมแอป สื่อ และเครื่องมืออัจฉริยะสำหรับทุกการเดินทาง", 11, Color.rgb(202, 221, 239), false))
+        val heroBottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(15), 0, 0)
+        }
+        heroBottom.addView(label("SMART COCKPIT", 9, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
+        heroBottom.addView(label("EXPLORE  →", 9, Color.rgb(139, 226, 255), true))
+        hero.addView(heroBottom)
         page.addView(hero, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(20))
-        page.addView(label("QUICK ACCESS", 11, muted, true))
+        page.addView(label("01  /  QUICK ACCESS", 10, Color.rgb(123, 164, 194), true))
         page.addView(space(9))
 
         fun tile(symbol: String, title: String, subtitle: String, action: () -> Unit): View {
@@ -174,15 +194,24 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(14), dp(13), dp(12), dp(13))
-                minimumHeight = dp(108)
-                background = rounded(panel2, 17, Color.rgb(46, 73, 101))
+                minimumHeight = dp(116)
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.rgb(27, 47, 68), Color.rgb(17, 31, 49))).apply {
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), Color.rgb(47, 78, 105))
+                }
                 isClickable = true
                 isFocusable = true
                 setOnClickListener { action() }
             }
-            card.addView(label(symbol, 25, accent, true))
-            card.addView(label(title, 13, Color.WHITE, true).apply { setPadding(0, dp(5), 0, 0) })
-            card.addView(label(subtitle, 9, muted, false))
+            val glyph = label(symbol, 23, Color.rgb(117, 220, 255), true).apply {
+                gravity = Gravity.CENTER
+                background = rounded(Color.rgb(16, 65, 88), 13, Color.rgb(38, 112, 143))
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+            }
+            card.addView(glyph, LinearLayout.LayoutParams(dp(42), dp(40)))
+            card.addView(label(title, 13, Color.WHITE, true).apply { setPadding(0, dp(9), 0, dp(2)) })
+            card.addView(label(subtitle, 9, Color.rgb(155, 180, 204), false))
             return card
         }
         fun tileRow(left: View, right: View) {
@@ -205,7 +234,7 @@ class MainActivity : Activity() {
         )
 
         page.addView(space(8))
-        page.addView(label("MEDIA LIBRARY", 11, muted, true))
+        page.addView(label("02  /  MEDIA LIBRARY", 10, Color.rgb(123, 164, 194), true))
         page.addView(space(8))
         playlistStatus = label("กำลังตรวจสอบเพลย์ลิสต์…", 11, Color.rgb(255, 207, 112), false)
         playlistStatus.setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -215,13 +244,13 @@ class MainActivity : Activity() {
         page.addView(actionButton("＋  นำเข้าเพลย์ลิสต์ M3U / M3U8", "เลือกไฟล์จากโทรศัพท์เพื่อเพิ่มช่องใน YARIS MIRROR") { pickPlaylist() })
 
         page.addView(space(10))
-        page.addView(label("APPS ON THIS PHONE", 11, muted, true))
+        page.addView(label("03  /  YOUR APPS", 10, Color.rgb(123, 164, 194), true))
         page.addView(label("แตะเพื่อเปิดแอปที่ติดตั้งอยู่ในเครื่อง", 10, muted, false))
         page.addView(space(8))
         addInstalledApps(page)
 
         page.addView(space(12))
-        page.addView(label("ANDROID AUTO", 11, muted, true))
+        page.addView(label("04  /  ANDROID AUTO", 10, Color.rgb(123, 164, 194), true))
         val aaCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
@@ -237,7 +266,7 @@ class MainActivity : Activity() {
         page.addView(aaCard, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(16))
-        page.addView(label("WI-FI SCREEN TOOLS", 11, muted, true))
+        page.addView(label("05  /  SCREEN TOOLS", 10, Color.rgb(123, 164, 194), true))
         status = label("สถานะ: ยังไม่ได้เริ่มแชร์หน้าจอ", 11, Color.rgb(255, 207, 112), true)
         status.setPadding(0, dp(7), 0, dp(5))
         page.addView(status)
@@ -281,8 +310,8 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(9), dp(12), dp(9))
-                background = rounded(Color.rgb(18, 31, 50), 13, Color.rgb(43, 74, 105))
+                setPadding(dp(14), dp(11), dp(14), dp(11))
+                background = rounded(Color.rgb(19, 31, 47), 15, Color.rgb(43, 69, 94))
                 isClickable = true
                 isFocusable = true
                 minimumHeight = dp(62)
@@ -321,8 +350,12 @@ class MainActivity : Activity() {
     private fun actionButton(title: String, subtitle: String, action: () -> Unit): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(13), dp(16), dp(13))
-            background = rounded(Color.rgb(18, 31, 50), 16, Color.rgb(43, 74, 105))
+            setPadding(dp(17), dp(15), dp(17), dp(15))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(23, 43, 63), Color.rgb(16, 29, 45))).apply {
+                cornerRadius = dp(17).toFloat()
+                setStroke(dp(1), Color.rgb(43, 75, 101))
+            }
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
