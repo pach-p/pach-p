@@ -89,111 +89,159 @@ class MainActivity : Activity() {
     }
 
     private fun buildScreen() {
+        val bg = Color.rgb(7, 12, 22)
+        val panel = Color.rgb(17, 27, 43)
+        val panel2 = Color.rgb(22, 37, 57)
+        val accent = Color.rgb(74, 196, 255)
+        val muted = Color.rgb(151, 174, 201)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(22), dp(18), dp(28))
+            setPadding(dp(18), dp(18), dp(18), dp(28))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(5, 9, 18), Color.rgb(12, 24, 43), Color.rgb(6, 13, 26)))
+                intArrayOf(bg, Color.rgb(10, 25, 43), Color.rgb(7, 13, 25)))
         }
-        val scroll = ScrollView(this).apply { addView(page) }
+        val scroll = ScrollView(this).apply {
+            clipToPadding = false
+            isFillViewport = true
+            setPadding(0, 0, 0, dp(12))
+            addView(page)
+        }
 
-        page.addView(label("YARIS MIRROR", 25, Color.WHITE, true))
-        page.addView(label("ANDROID AUTO COMPANION • PHONE HUB", 10, Color.rgb(93, 211, 255), true))
-        page.addView(space(14))
-
-        androidAutoStatus = label("กำลังตรวจสอบสถานะ Android Auto…", 12, Color.rgb(255, 207, 112), true)
-        androidAutoStatus.setPadding(dp(14), dp(12), dp(14), dp(12))
-        androidAutoStatus.background = rounded(Color.rgb(17, 31, 50), 14, Color.rgb(43, 74, 105))
-        page.addView(androidAutoStatus, LinearLayout.LayoutParams(-1, -2))
-
-        page.addView(space(14))
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        // Brand header
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = rounded(Color.rgb(15, 43, 69), 20, Color.rgb(44, 133, 188))
         }
-        hero.addView(label("VIDEO HUB • YOUR DRIVE • YOUR MEDIA", 10, Color.rgb(125, 214, 255), true))
-        hero.addView(label("Smart Car Hub", 26, Color.WHITE, true))
-        hero.addView(label("จัดการแอปและสื่อจากมือถือ แล้วส่งเฉพาะฟังก์ชันที่ Android Auto รองรับไปยังจอรถ", 12, Color.rgb(190, 210, 230), false))
-        page.addView(hero, LinearLayout.LayoutParams(-1, -2))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(label("YARIS MIRROR", 23, Color.WHITE, true))
+        brand.addView(label("SMART DRIVE  •  PHONE HUB", 10, accent, true))
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val version = TextView(this).apply {
+            text = "BETA 1.0"
+            textSize = 9f
+            setTextColor(accent)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = rounded(Color.rgb(14, 45, 66), 20, Color.rgb(35, 112, 151))
+        }
+        header.addView(version)
+        page.addView(header)
+        page.addView(space(18))
+
+        // Connection status panel
+        val connectionCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = rounded(panel, 18, Color.rgb(43, 74, 105))
+        }
+        val connectionHead = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        connectionHead.addView(label("การเชื่อมต่อ Android Auto", 14, Color.WHITE, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        connectionHead.addView(label("LIVE STATUS", 9, accent, true))
+        connectionCard.addView(connectionHead)
+        androidAutoStatus = label("กำลังตรวจสอบสถานะ…", 11, Color.rgb(255, 207, 112), false)
+        androidAutoStatus.setPadding(0, dp(8), 0, 0)
+        connectionCard.addView(androidAutoStatus)
+        page.addView(connectionCard, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(16))
-        page.addView(label("QUICK LAUNCH", 12, Color.rgb(145, 165, 190), true))
-        page.addView(space(8))
-        page.addView(actionButton("♫  IPTV / M3U", "นำเข้าและจัดการเพลย์ลิสต์") { pickPlaylist() })
-        page.addView(actionButton("▣  Smart Cockpit", "Dashboard บนมือถือ") { startActivity(Intent(this, DashboardActivity::class.java)) })
-        page.addView(actionButton("◉  Browser", "เว็บเบราว์เซอร์มือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) })
-        page.addView(actionButton("⌖  Maps", "เปิดแผนที่ถ้าติดตั้งไว้") { openPackage("com.google.android.apps.maps") })
+        // Hero panel
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(15, 67, 101), Color.rgb(18, 43, 76), Color.rgb(22, 35, 60))).apply {
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(55, 137, 181))
+            }
+        }
+        hero.addView(label("YOUR CAR • YOUR CONTROL", 10, Color.rgb(137, 222, 255), true))
+        hero.addView(label("ทุกฟังก์ชัน\nรวมไว้ในที่เดียว", 25, Color.WHITE, true).apply {
+            setPadding(0, dp(7), 0, dp(5))
+        })
+        hero.addView(label("จัดการแอป สื่อ และเครื่องมือรถจากโทรศัพท์ของคุณ", 11, Color.rgb(197, 218, 237), false))
+        page.addView(hero, LinearLayout.LayoutParams(-1, -2))
 
-        page.addView(space(14))
-        page.addView(label("แอปทั้งหมดในเครื่อง", 16, Color.WHITE, true))
-        page.addView(label("รายการนี้ดึงจากแอปที่ติดตั้งและเปิดใช้งานได้จริงในโทรศัพท์", 11, Color.rgb(153, 177, 203), false))
-        page.addView(space(8))
-        addInstalledApps(page)
-
-        page.addView(space(4))
-        playlistStatus = label("กำลังตรวจสอบเพลย์ลิสต์…", 12, Color.rgb(255, 207, 112), true)
+        page.addView(space(20))
+        page.addView(label("QUICK ACCESS", 11, muted, true))
+        page.addView(space(9))
 
         fun tile(symbol: String, title: String, subtitle: String, action: () -> Unit): View {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), dp(12), dp(10), dp(12))
-                background = rounded(Color.rgb(18, 31, 50), 16, Color.rgb(43, 74, 105))
+                setPadding(dp(14), dp(13), dp(12), dp(13))
+                minimumHeight = dp(108)
+                background = rounded(panel2, 17, Color.rgb(46, 73, 101))
                 isClickable = true
                 isFocusable = true
-                minimumHeight = dp(104)
                 setOnClickListener { action() }
             }
-            card.addView(label(symbol, 24, Color.rgb(93, 211, 255), true))
-            card.addView(label(title, 14, Color.WHITE, true))
-            card.addView(label(subtitle, 10, Color.rgb(153, 177, 203), false))
+            card.addView(label(symbol, 25, accent, true))
+            card.addView(label(title, 13, Color.WHITE, true).apply { setPadding(0, dp(5), 0, 0) })
+            card.addView(label(subtitle, 9, muted, false))
             return card
         }
         fun tileRow(left: View, right: View) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(left, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(7) })
-            row.addView(right, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(7) })
+            row.addView(left, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(6) })
+            row.addView(right, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(6) })
             page.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         }
-
         tileRow(
-            tile("♫", "IPTV / M3U", "นำเข้าและจัดการเพลย์ลิสต์") { pickPlaylist() },
-            tile("⌖", "Maps", "เปิดแผนที่บนมือถือ") { openPackage("com.google.android.apps.maps") }
+            tile("♫", "IPTV / M3U", "คลังช่องและเพลย์ลิสต์") { pickPlaylist() },
+            tile("▣", "Smart Cockpit", "หน้าปัดสไตล์รถยนต์") { startActivity(Intent(this, DashboardActivity::class.java)) }
         )
         tileRow(
-            tile("▶", "YouTube", "เปิดบนมือถือ") { openPackage("com.google.android.youtube") },
-            tile("N", "Netflix", "เปิดบนมือถือ") { openPackage("com.netflix.mediaclient") }
+            tile("◉", "Browser", "เว็บเบราว์เซอร์บนมือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) },
+            tile("▶", "YouTube", "เปิดแอปบนมือถือ") { openPackage("com.google.android.youtube") }
         )
         tileRow(
-            tile("♪", "TikTok", "เปิดบนมือถือ") { openPackage("com.zhiliaoapp.musically") },
-            tile("◉", "Browser", "เว็บเบราว์เซอร์มือถือ") { startActivity(Intent(this, BrowserActivity::class.java)) }
-        )
-        tileRow(
-            tile("▣", "Smart Cockpit", "Dashboard บนมือถือ") { startActivity(Intent(this, DashboardActivity::class.java)) },
-            tile("♫", "Music", "เปิดแอปเพลง") { openPackage("com.spotify.music") }
+            tile("⌖", "Google Maps", "นำทางบนมือถือ") { openPackage("com.google.android.apps.maps") },
+            tile("◎", "360 Camera", "เครื่องมือกล้อง") { startActivity(Intent(this, Camera360Activity::class.java)) }
         )
 
-        page.addView(space(4))
-        playlistStatus = label("กำลังตรวจสอบเพลย์ลิสต์…", 12, Color.rgb(255, 207, 112), true)
+        page.addView(space(8))
+        page.addView(label("MEDIA LIBRARY", 11, muted, true))
+        page.addView(space(8))
+        playlistStatus = label("กำลังตรวจสอบเพลย์ลิสต์…", 11, Color.rgb(255, 207, 112), false)
         playlistStatus.setPadding(dp(14), dp(12), dp(14), dp(12))
-        playlistStatus.background = rounded(Color.rgb(17, 31, 50), 14, Color.rgb(43, 74, 105))
+        playlistStatus.background = rounded(panel, 14, Color.rgb(43, 74, 105))
         page.addView(playlistStatus, LinearLayout.LayoutParams(-1, -2))
+        page.addView(space(8))
+        page.addView(actionButton("＋  นำเข้าเพลย์ลิสต์ M3U / M3U8", "เลือกไฟล์จากโทรศัพท์เพื่อเพิ่มช่องใน YARIS MIRROR") { pickPlaylist() })
 
-        page.addView(space(16))
-        page.addView(label("ANDROID AUTO • ON-CAR MEDIA", 12, Color.rgb(145, 165, 190), true))
-        page.addView(label("บนจอ Pioneer จะแสดงรายการเพลง/สื่อและปุ่มควบคุมตามรูปแบบ Android Auto ไม่สามารถแสดงหน้า Android Launcher, Browser หรือวิดีโออิสระแบบ Android Box ได้", 11, Color.rgb(160, 178, 200), false))
         page.addView(space(10))
-        page.addView(actionButton("วิธีเปิด YARIS MIRROR บนจอรถ", "เชื่อม Android Auto → แท็บ Media → YARIS MIRROR → เพลย์ลิสต์ IPTV") {
+        page.addView(label("APPS ON THIS PHONE", 11, muted, true))
+        page.addView(label("แตะเพื่อเปิดแอปที่ติดตั้งอยู่ในเครื่อง", 10, muted, false))
+        page.addView(space(8))
+        addInstalledApps(page)
+
+        page.addView(space(12))
+        page.addView(label("ANDROID AUTO", 11, muted, true))
+        val aaCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            background = rounded(panel, 17, Color.rgb(43, 74, 105))
+        }
+        aaCard.addView(label("เมนูสื่อสำหรับหน้าจอรถ", 14, Color.WHITE, true))
+        aaCard.addView(label("บนจอ Pioneer จะแสดงรายการสื่อและปุ่มควบคุมตามรูปแบบ Android Auto ส่วน Browser และวิดีโอจะเปิดบนโทรศัพท์ ไม่ได้ส่งเป็นภาพเต็มจอไปยังจอรถ", 10, muted, false).apply {
+            setPadding(0, dp(6), 0, dp(10))
+        })
+        aaCard.addView(actionButton("วิธีเปิด YARIS MIRROR บนจอรถ", "Android Auto → Media → YARIS MIRROR") {
             Toast.makeText(this, "เปิดแท็บ Media บนจอรถ แล้วเลือก YARIS MIRROR", Toast.LENGTH_LONG).show()
         })
+        page.addView(aaCard, LinearLayout.LayoutParams(-1, -2))
 
-        page.addView(space(14))
-        page.addView(label("PHONE TOOLS", 12, Color.rgb(145, 165, 190), true))
-        status = label("สถานะ: ยังไม่ได้เริ่มแชร์หน้าจอ", 12, Color.rgb(255, 207, 112), true)
+        page.addView(space(16))
+        page.addView(label("WI-FI SCREEN TOOLS", 11, muted, true))
+        status = label("สถานะ: ยังไม่ได้เริ่มแชร์หน้าจอ", 11, Color.rgb(255, 207, 112), true)
+        status.setPadding(0, dp(7), 0, dp(5))
         page.addView(status)
-        address = label("ที่อยู่รับภาพจะแสดงตรงนี้หลังเริ่มแชร์", 11, Color.rgb(93, 211, 255), true)
+        address = label("ที่อยู่รับภาพจะแสดงหลังเริ่มแชร์", 10, accent, false)
         page.addView(address)
         page.addView(actionButton("เริ่มส่งภาพผ่าน Wi-Fi", "สำหรับอุปกรณ์รับภาพที่รองรับเท่านั้น") {
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
@@ -204,7 +252,11 @@ class MainActivity : Activity() {
             status.text = "สถานะ: หยุดแชร์หน้าจอแล้ว"
             address.text = ""
         })
-        page.addView(label("YARIS MIRROR • PHONE HUB 1.0", 10, Color.rgb(100, 125, 155), true))
+
+        page.addView(space(12))
+        page.addView(label("YARIS MIRROR  •  MADE FOR YOUR DRIVE", 9, Color.rgb(104, 132, 160), true).apply {
+            gravity = Gravity.CENTER
+        })
         setContentView(scroll)
     }
 
