@@ -160,29 +160,68 @@ class MainActivity : Activity() {
         page.addView(connectionCard, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(16))
-        // Hero panel
+        // Premium cockpit hero panel
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setPadding(dp(18), dp(17), dp(18), dp(17))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(15, 67, 101), Color.rgb(18, 43, 76), Color.rgb(22, 35, 60))).apply {
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.rgb(55, 137, 181))
+                intArrayOf(Color.rgb(34, 28, 68), Color.rgb(16, 43, 68), Color.rgb(10, 24, 42))).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), Color.rgb(63, 112, 157))
             }
         }
-        hero.addView(label("YARIS CROSS  /  DIGITAL EXPERIENCE", 9, Color.rgb(151, 224, 255), true))
-        hero.addView(label("Your car.\nYour digital world.", 27, Color.WHITE, true).apply {
-            setPadding(0, dp(9), 0, dp(7))
-        })
-        hero.addView(label("ศูนย์รวมแอป สื่อ และเครื่องมืออัจฉริยะสำหรับทุกการเดินทาง", 11, Color.rgb(202, 221, 239), false))
-        val heroBottom = LinearLayout(this).apply {
+        val heroTop = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(15), 0, 0)
         }
-        heroBottom.addView(label("SMART COCKPIT", 9, Color.WHITE, true), LinearLayout.LayoutParams(0, -2, 1f))
-        heroBottom.addView(label("EXPLORE  →", 9, Color.rgb(139, 226, 255), true))
-        hero.addView(heroBottom)
+        val heroTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        heroTitles.addView(label("YARIS CROSS", 10, Color.rgb(147, 220, 255), true))
+        heroTitles.addView(label("SMART COCKPIT", 19, Color.WHITE, true))
+        heroTop.addView(heroTitles, LinearLayout.LayoutParams(0, -2, 1f))
+        val clock = label(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()), 25, Color.WHITE, true)
+        heroTop.addView(clock)
+        hero.addView(heroTop)
+        hero.addView(space(12))
+        val carStage = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(27, 46, 78), Color.rgb(25, 36, 65))).apply {
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.rgb(65, 93, 139))
+            }
+        }
+        val carIcon = label("🚙", 42, Color.WHITE, true).apply { gravity = Gravity.CENTER }
+        carStage.addView(carIcon, LinearLayout.LayoutParams(dp(78), dp(66)))
+        val carInfo = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        carInfo.addView(label("DIGITAL DRIVE SPACE", 9, Color.rgb(137, 207, 255), true))
+        carInfo.addView(label("ทุกการเดินทาง\nเริ่มต้นที่นี่", 16, Color.WHITE, true).apply {
+            setPadding(0, dp(3), 0, 0)
+        })
+        carStage.addView(carInfo, LinearLayout.LayoutParams(0, -2, 1f))
+        carStage.addView(label("›", 27, Color.rgb(112, 218, 255), true))
+        hero.addView(carStage)
+        hero.addView(space(11))
+        val heroActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun heroChip(caption: String, icon: String): View {
+            return TextView(this).apply {
+                text = "$icon  $caption"
+                textSize = 9f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(9), dp(9), dp(9), dp(9))
+                background = rounded(Color.rgb(20, 65, 91), 12, Color.rgb(54, 125, 158))
+            }
+        }
+        heroActions.addView(heroChip("MEDIA", "♫"), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(5) })
+        heroActions.addView(heroChip("APPS", "▦"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(5); rightMargin = dp(5) })
+        heroActions.addView(heroChip("TOOLS", "⌘"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(5) })
+        hero.addView(heroActions)
         page.addView(hero, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(20))
