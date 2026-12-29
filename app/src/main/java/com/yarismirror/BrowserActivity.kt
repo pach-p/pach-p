@@ -2,6 +2,7 @@ package com.yarismirror
 
 import android.app.Activity
 import android.os.Bundle
+import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -36,18 +37,37 @@ class BrowserActivity : Activity() {
         }
         bar.addView(address, LinearLayout.LayoutParams(0, 52, 1f))
         bar.addView(Button(this).apply { text = "ไป"; setOnClickListener { loadAddress() } })
+        bar.addView(Button(this).apply { text = "ส่งขึ้นรถ"; setOnClickListener { sendCurrentPageToCar() } })
         root.addView(bar)
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    address.setText(url)
+                }
+            }
             webChromeClient = WebChromeClient()
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         web.loadUrl("https://m.youtube.com")
+    }
+
+    private fun sendCurrentPageToCar() {
+        val current = web.url ?: address.text.toString().trim()
+        val uri = Uri.parse(current)
+        if ((uri.scheme != "https" && uri.scheme != "http") || uri.host.isNullOrBlank()) {
+            Toast.makeText(this, "ไม่พบ URL ที่ส่งได้", Toast.LENGTH_SHORT).show()
+            return
+        }
+        getSharedPreferences("yaris_car", MODE_PRIVATE).edit()
+            .putString("pending_url", current)
+            .putLong("pending_at", System.currentTimeMillis())
+            .apply()
+        Toast.makeText(this, "ส่งหน้าเว็บเข้าคิวแล้ว • เปิด YARIS MIRROR บนจอรถ", Toast.LENGTH_LONG).show()
     }
 
     private fun loadAddress() {
