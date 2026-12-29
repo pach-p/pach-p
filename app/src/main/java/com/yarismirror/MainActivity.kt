@@ -415,7 +415,7 @@ class MainActivity : Activity() {
         val field = EditText(this).apply {
             hint = "https://www.youtube.com/watch?v=..."
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            singleLine = true
+            setSingleLine(true)
             setText(intent?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty())
             setSelection(text.length)
         }
