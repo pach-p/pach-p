@@ -134,7 +134,7 @@ class DashboardActivity : Activity() {
             gravity = Gravity.CENTER
         })
         telemetry.addView(label("km/h", 10, muted, false).apply { gravity = Gravity.CENTER })
-        telemetry.addView(space(8))
+        telemetry.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(8)) })
         telemetry.addView(label("LIVE VEHICLE DATA", 9, white, true).apply { gravity = Gravity.CENTER })
         telemetry.addView(label("ยังไม่ได้เชื่อมต่อข้อมูลรถ", 8, muted, false).apply { gravity = Gravity.CENTER })
         val statDivider = View(this).apply {
