@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
+import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -70,7 +71,7 @@ class MainActivity : Activity() {
             .putString("pending_url", candidate)
             .putLong("pending_at", System.currentTimeMillis())
             .apply()
-        Toast.makeText(this, "รับลิงก์ YouTube แล้ว • เพิ่มเข้าคิว YARIS MIRROR", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "รับลิงก์ YouTube แล้ว • เพิ่มเข้าคิว Auto Link", Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {
@@ -121,6 +122,10 @@ class MainActivity : Activity() {
         val model = android.os.Build.MODEL.orEmpty()
         val androidVersion = android.os.Build.VERSION.RELEASE ?: "ไม่ทราบ"
         val sdk = android.os.Build.VERSION.SDK_INT
+        val presentationDisplays = try {
+            (getSystemService(DISPLAY_SERVICE) as DisplayManager)
+                .getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+        } catch (_: Exception) { emptyArray() }
         val androidAutoInstalled = try {
             @Suppress("DEPRECATION")
             packageManager.getPackageInfo("com.google.android.projection.gearhead", 0)
@@ -181,7 +186,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("YARIS MIRROR", 25, Color.WHITE, true))
+        brand.addView(label("AUTO LINK", 25, Color.WHITE, true))
         brand.addView(label("PREMIUM SMART COCKPIT  /  PHONE HUB", 9, Color.rgb(111, 205, 245), true))
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val version = TextView(this).apply {
@@ -266,7 +271,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val heroTitles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        heroTitles.addView(label("YARIS CROSS", 10, Color.rgb(147, 220, 255), true))
+        heroTitles.addView(label("UNIVERSAL CAR CONNECT", 10, Color.rgb(147, 220, 255), true))
         heroTitles.addView(label("SMART COCKPIT", 19, Color.WHITE, true))
         heroTop.addView(heroTitles, LinearLayout.LayoutParams(0, -2, 1f))
         val clock = label(java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date()), 25, Color.WHITE, true)
@@ -371,7 +376,7 @@ class MainActivity : Activity() {
         playlistStatus.background = rounded(panel, 14, Color.rgb(43, 74, 105))
         page.addView(playlistStatus, LinearLayout.LayoutParams(-1, -2))
         page.addView(space(8))
-        page.addView(actionButton("＋  นำเข้าเพลย์ลิสต์ M3U / M3U8", "เลือกไฟล์จากโทรศัพท์เพื่อเพิ่มช่องใน YARIS MIRROR") { pickPlaylist() })
+        page.addView(actionButton("＋  นำเข้าเพลย์ลิสต์ M3U / M3U8", "เลือกไฟล์จากโทรศัพท์เพื่อเพิ่มช่องใน Auto Link") { pickPlaylist() })
 
         page.addView(space(10))
         page.addView(label("03  /  YOUR APPS", 10, Color.rgb(123, 164, 194), true))
@@ -389,6 +394,9 @@ class MainActivity : Activity() {
         aaCard.addView(label("เมนูสื่อสำหรับหน้าจอรถ", 14, Color.WHITE, true))
         aaCard.addView(label("ส่งลิงก์ YouTube ไปยังแอปปลายทางที่ติดตั้งและรองรับการรับลิงก์ได้ แต่การแสดงวิดีโอบนจอ Pioneer ขึ้นอยู่กับแอปปลายทางและความเข้ากันได้ของเครื่องเสียง", 10, muted, false).apply {
             setPadding(0, dp(6), 0, dp(10))
+        })
+        aaCard.addView(actionButton("🌐  เปิด Browser / ส่งไปจอภายนอก", "เปิด YouTube หรือเว็บไซต์ แล้วกดเล่นบนจอรถเมื่อมีจอรับภาพที่รองรับ") {
+            startActivity(Intent(this, BrowserActivity::class.java))
         })
         aaCard.addView(actionButton("▶  SEND YOUTUBE TO CAR", "วางลิงก์ YouTube แล้วส่งเข้าคิวจอรถ") {
             showSendYoutubeDialog()
