@@ -77,7 +77,7 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
                 val url = prefs.getString("pending_url", null)
                 if (!url.isNullOrBlank() && validWebUrl(url)) {
                     lastUrlStamp = stamp
-                    prefs.edit().putString("last_url", url).apply()
+                    prefs.edit().putString("last_url", url).putLong("last_consumed_at", stamp).apply()
                     webView?.loadUrl(url)
                 }
             }
@@ -116,7 +116,7 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
     init {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
         val prefs = carContext.getSharedPreferences("yaris_car", 0)
-        lastUrlStamp = prefs.getLong("pending_at", 0L)
+        lastUrlStamp = prefs.getLong("last_consumed_at", 0L)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 handler.post(urlPoll)
@@ -229,7 +229,7 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
         val stamp = prefs.getLong("pending_at", 0L)
         if (stamp > lastUrlStamp && !pending.isNullOrBlank() && validWebUrl(pending)) {
             lastUrlStamp = stamp
-            prefs.edit().putString("last_url", pending).apply()
+            prefs.edit().putString("last_url", pending).putLong("last_consumed_at", stamp).apply()
             browser.loadUrl(pending)
         }
     }
