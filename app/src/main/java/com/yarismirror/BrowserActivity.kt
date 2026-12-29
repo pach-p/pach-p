@@ -433,18 +433,17 @@ class BrowserActivity : Activity(), DisplayManager.DisplayListener {
                 )
             )
             setContentView(root)
+            setOnDismissListener {
+                playerWebView?.stopLoading()
+                playerWebView?.destroy()
+                playerWebView = null
+            }
         }
 
         override fun onStop() {
             playerWebView?.stopLoading()
             playerWebView?.onPause()
             super.onStop()
-        }
-
-        override fun onDetachedFromWindow() {
-            playerWebView?.destroy()
-            playerWebView = null
-            super.onDetachedFromWindow()
         }
     }
 
