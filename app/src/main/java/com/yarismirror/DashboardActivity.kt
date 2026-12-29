@@ -71,62 +71,109 @@ class DashboardActivity : Activity() {
         val wide = resources.configuration.screenWidthDp >= 600
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(if (wide) 24 else 16), dp(14), dp(if (wide) 24 else 16), dp(10))
-            setBackgroundColor(bg)
+            setPadding(dp(if (wide) 18 else 12), dp(10), dp(if (wide) 18 else 12), dp(8))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 7, 13), Color.rgb(20, 8, 17), Color.rgb(5, 12, 20)))
         }
 
-        val top = LinearLayout(this).apply {
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        brand.addView(label("YARIS", 13, white, true))
-        brand.addView(label("MIRROR  •  SMART COCKPIT", 9, muted, true))
-        top.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
-
-        val connection = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = rounded(panel2, 30, Color.rgb(52, 61, 73))
+        val identity = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        identity.addView(label("YARIS MIRROR", 15, white, true))
+        identity.addView(label("DIGITAL COCKPIT  •  YARIS CROSS", 9, Color.rgb(255, 105, 126), true))
+        header.addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
+        val headerClock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.END
         }
-        connection.addView(dot(green))
-        connection.addView(label(" SYSTEM READY", 10, white, true))
-        top.addView(connection)
-        root.addView(top, LinearLayout.LayoutParams(-1, dp(46)))
+        clock = label("--:--", if (wide) 26 else 22, white, true)
+        date = label("", 9, muted, false)
+        headerClock.addView(clock)
+        headerClock.addView(date)
+        header.addView(headerClock)
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
 
-        val content = LinearLayout(this).apply {
+        val stage = LinearLayout(this).apply {
             orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-            setPadding(0, dp(12), 0, dp(10))
-        }
-        val vehicleCard = vehiclePanel(wide)
-        val rightPanel = rightPanel(wide)
-        if (wide) {
-            content.addView(vehicleCard, LinearLayout.LayoutParams(0, -1, 0.92f).apply { rightMargin = dp(10) })
-            content.addView(rightPanel, LinearLayout.LayoutParams(0, -1, 1.08f))
-            root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        } else {
-            content.addView(vehicleCard, LinearLayout.LayoutParams(-1, dp(255)).apply { bottomMargin = dp(10) })
-            content.addView(rightPanel, LinearLayout.LayoutParams(-1, dp(300)))
-            val scroll = ScrollView(this).apply {
-                isFillViewport = false
-                addView(content)
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(38, 9, 22), Color.rgb(18, 18, 29), Color.rgb(8, 23, 34))).apply {
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), Color.rgb(92, 42, 61))
             }
-            root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         }
+        val vehicle = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val vehicleTitle = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        vehicleTitle.addView(label("YARIS CROSS", 11, Color.rgb(255, 151, 164), true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        vehicleTitle.addView(label("HEV  •  PREMIUM LUXURY", 8, muted, true))
+        vehicle.addView(vehicleTitle)
+        val illustration = CarIllustration(this)
+        vehicle.addView(illustration, LinearLayout.LayoutParams(-1, if (wide) dp(230) else dp(185)))
+        vehicle.addView(label("SMART DRIVE SPACE", 9, Color.rgb(255, 137, 153), true))
+        vehicle.addView(label("ภาพจำลองกราฟิก • ไม่ใช่ภาพกล้องหรือข้อมูลรถสด", 8, muted, false))
+        stage.addView(vehicle, LinearLayout.LayoutParams(0, -1, if (wide) 1.55f else 1f).apply {
+            if (wide) rightMargin = dp(12)
+        })
 
+        val telemetry = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = rounded(Color.argb(115, 8, 10, 18), 16, Color.rgb(73, 49, 65))
+        }
+        telemetry.addView(label("CURRENT SPEED", 9, muted, true).apply { gravity = Gravity.CENTER })
+        telemetry.addView(label("—", if (wide) 76 else 58, Color.rgb(255, 112, 132), true).apply {
+            gravity = Gravity.CENTER
+        })
+        telemetry.addView(label("km/h", 10, muted, false).apply { gravity = Gravity.CENTER })
+        telemetry.addView(space(8))
+        telemetry.addView(label("LIVE VEHICLE DATA", 9, white, true).apply { gravity = Gravity.CENTER })
+        telemetry.addView(label("ยังไม่ได้เชื่อมต่อข้อมูลรถ", 8, muted, false).apply { gravity = Gravity.CENTER })
+        val statDivider = View(this).apply {
+            setBackgroundColor(Color.rgb(72, 48, 62))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(9); bottomMargin = dp(8)
+            }
+        }
+        telemetry.addView(statDivider)
+        telemetry.addView(label("DRIVE MODE      —", 9, white, true))
+        telemetry.addView(label("BATTERY             —", 9, white, true))
+        telemetry.addView(label("RANGE                —", 9, white, true))
+        stage.addView(telemetry, LinearLayout.LayoutParams(if (wide) 0 else -1, if (wide) -1 else dp(128), if (wide) 0.8f else 0f).apply {
+            if (!wide) topMargin = dp(8)
+        })
+        root.addView(stage, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val quickHeader = label("QUICK LAUNCH", 9, Color.rgb(255, 132, 151), true).apply {
+            setPadding(dp(2), dp(9), 0, dp(5))
+        }
+        root.addView(quickHeader)
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(5), dp(5), dp(5))
-            background = rounded(panel, 18, Color.rgb(43, 49, 59))
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(48, 24, 39), Color.rgb(18, 34, 48))).apply {
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), Color.rgb(77, 57, 75))
+            }
         }
-        dock.addView(dockItem("⌂", "HOME") { buildDashboard() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        dock.addView(dockItem("⌖", "MAP") { launchPackage("com.google.android.apps.maps") }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        dock.addView(dockItem("♫", "MEDIA") { launchPackage("com.spotify.music") }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        dock.addView(dockItem("▣", "APPS") { openBrowser() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        dock.addView(dockItem("⚙", "SETTINGS") { showSettings() }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        root.addView(dock, LinearLayout.LayoutParams(-1, dp(62)))
+        dock.addView(dockItem("☎", "PHONE") { openDialer() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        dock.addView(dockItem("G", "GOOGLE") { launchPackage("com.google.android.googlequicksearchbox") }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        dock.addView(dockItem("▶", "YOUTUBE") { launchPackage("com.google.android.youtube") }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        dock.addView(dockItem("♫", "MUSIC") { launchPackage("com.spotify.music") }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        dock.addView(dockItem("⌖", "MAPS") { launchPackage("com.google.android.apps.maps") }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        dock.addView(dockItem("▦", "APPS") { openBrowser() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        dock.addView(dockItem("⚙", "SETUP") { showSettings() }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        root.addView(dock, LinearLayout.LayoutParams(-1, dp(64)))
         setContentView(root)
     }
 
