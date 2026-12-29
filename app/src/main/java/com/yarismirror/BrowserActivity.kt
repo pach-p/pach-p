@@ -1,10 +1,19 @@
 package com.yarismirror
 
 import android.app.Activity
-import android.os.Bundle
+import android.app.AlertDialog
+import android.app.Presentation
+import android.content.Context
+import android.content.Intent
+import android.hardware.display.DisplayManager
 import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Display
+import android.view.Gravity
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -12,18 +21,18 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.graphics.Color
-import android.view.Gravity
 import android.widget.Toast
 
 class BrowserActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var address: EditText
+    private var externalPresentation: VideoPresentation? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
         val warning = TextView(this).apply {
-            text = "โหมดแสดงวิดีโอ: ใช้เมื่อจอดรถในที่ปลอดภัยเท่านั้น"
+            text = "โหมดวิดีโอ: ใช้เมื่อจอดรถในที่ปลอดภัยเท่านั้น"
             setTextColor(Color.WHITE); setPadding(12, 10, 12, 10); setBackgroundColor(Color.rgb(15, 35, 60))
         }
         root.addView(warning)
@@ -37,13 +46,14 @@ class BrowserActivity : Activity() {
         }
         bar.addView(address, LinearLayout.LayoutParams(0, 52, 1f))
         bar.addView(Button(this).apply { text = "ไป"; setOnClickListener { loadAddress() } })
-        bar.addView(Button(this).apply { text = "ส่งขึ้นรถ"; setOnClickListener { sendCurrentPageToCar() } })
+        bar.addView(Button(this).apply { text = "เล่นบนจอรถ"; setOnClickListener { showOnExternalDisplay() } })
         root.addView(bar)
         web = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = true
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
                     address.setText(url)
@@ -56,18 +66,78 @@ class BrowserActivity : Activity() {
         web.loadUrl("https://m.youtube.com")
     }
 
-    private fun sendCurrentPageToCar() {
+    private fun showOnExternalDisplay() {
         val current = web.url ?: address.text.toString().trim()
         val uri = Uri.parse(current)
         if ((uri.scheme != "https" && uri.scheme != "http") || uri.host.isNullOrBlank()) {
-            Toast.makeText(this, "ไม่พบ URL ที่ส่งได้", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "URL ไม่ถูกต้อง", Toast.LENGTH_SHORT).show()
             return
         }
-        getSharedPreferences("yaris_car", MODE_PRIVATE).edit()
-            .putString("pending_url", current)
-            .putLong("pending_at", System.currentTimeMillis())
-            .apply()
-        Toast.makeText(this, "ส่งหน้าเว็บเข้าคิวแล้ว • เปิด YARIS MIRROR บนจอรถ", Toast.LENGTH_LONG).show()
+        val manager = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val displays = manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)
+        if (displays.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("ยังไม่พบจอรับภาพ")
+                .setMessage("มือถือยังไม่พบจอภายนอกที่รองรับ Presentation\n\nให้เชื่อมต่อจอผ่าน HDMI ที่รองรับ หรือเปิดการส่งภาพไร้สาย/Screen Cast แล้วลองอีกครั้ง\n\nการเสียบ USB ที่ชาร์จได้อย่างเดียวไม่ได้แปลว่ารับภาพได้")
+                .setNegativeButton("ปิด", null)
+                .setPositiveButton("ตั้งค่า Cast") { _, _ ->
+                    try { startActivity(Intent(Settings.ACTION_CAST_SETTINGS)) }
+                    catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                }
+                .show()
+            return
+        }
+        val display = displays.first()
+        try {
+            externalPresentation?.dismiss()
+            externalPresentation = VideoPresentation(this, display, current).also { it.show() }
+            Toast.makeText(this, "เปิดหน้าเว็บบนจอภายนอกแล้ว • กดเล่นวิดีโอบนจอรถ", Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "เปิดจอภายนอกไม่สำเร็จ: ${e.localizedMessage ?: "ไม่รองรับ"}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private class VideoPresentation(context: Context, display: Display, url: String) :
+        Presentation(context, display) {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            window?.setBackgroundDrawableResource(android.R.color.black)
+            val root = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.BLACK)
+            }
+            val bar = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(12, 6, 12, 6)
+                setBackgroundColor(Color.rgb(12, 24, 40))
+            }
+            bar.addView(TextView(context).apply {
+                text = "YARIS MIRROR • VIDEO OUTPUT"
+                textSize = 13f
+                setTextColor(Color.WHITE)
+            }, LinearLayout.LayoutParams(0, 44, 1f))
+            bar.addView(Button(context).apply {
+                text = "ปิด"
+                setOnClickListener { dismiss() }
+            })
+            root.addView(bar)
+            val player = WebView(context).apply {
+                setBackgroundColor(Color.BLACK)
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.mediaPlaybackRequiresUserGesture = true
+                settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                webViewClient = WebViewClient()
+                webChromeClient = WebChromeClient()
+                loadUrl(url)
+            }
+            root.addView(player, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
+            setContentView(root)
+            window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
     }
 
     private fun loadAddress() {
@@ -80,6 +150,14 @@ class BrowserActivity : Activity() {
         web.loadUrl(url)
     }
 
+    override fun onDestroy() {
+        externalPresentation?.dismiss()
+        externalPresentation = null
+        if (::web.isInitialized) web.destroy()
+        super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
