@@ -1,101 +1,204 @@
 package com.yarismirror
 
+import android.app.Presentation
 import android.content.Intent
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.os.Handler
+import android.os.Looper
+import android.view.ViewGroup
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.Session
 import androidx.car.app.SessionInfo
+import androidx.car.app.SurfaceCallback
+import androidx.car.app.SurfaceContainer
 import androidx.car.app.model.Action
-import androidx.car.app.model.CarIcon
-import androidx.car.app.model.GridItem
-import androidx.car.app.model.GridTemplate
-import androidx.car.app.model.Header
-import androidx.car.app.model.ItemList
-import androidx.car.app.model.MessageTemplate
+import androidx.car.app.model.ActionStrip
+import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.model.Template
 import androidx.car.app.validation.HostValidator
-import androidx.core.graphics.drawable.IconCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 
+/**
+ * YARIS MIRROR car-side web surface.
+ *
+ * Android Auto only provides a raw drawing surface to approved navigation-category
+ * car apps. The WebView is rendered into a VirtualDisplay attached to that surface.
+ * Video is intended for parked use only; this app does not fake vehicle speed or
+ * bypass Android Auto driving restrictions.
+ */
 class YarisCarAppService : CarAppService() {
-    override fun createHostValidator(): HostValidator {
-        return if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+    override fun createHostValidator(): HostValidator =
+        if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
         } else {
             HostValidator.Builder(this)
                 .addAllowedHosts(androidx.car.app.R.array.hosts_allowlist_sample)
                 .build()
         }
+
+    override fun onCreateSession(sessionInfo: SessionInfo): Session = YarisWebSession()
+}
+
+private class YarisWebSession : Session() {
+    override fun onCreateScreen(intent: Intent): Screen = YarisWebScreen(carContext)
+}
+
+private class YarisWebScreen(carContext: CarContext) : Screen(carContext), SurfaceCallback {
+    private var virtualDisplay: VirtualDisplay? = null
+    private var presentation: Presentation? = null
+    private var webView: WebView? = null
+    private var frame: FrameLayout? = null
+    private var surfaceSize: Triple<Int, Int, Int>? = null
+    private var lastUrlStamp = 0L
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val urlPoll = object : Runnable {
+        override fun run() {
+            val prefs = carContext.getSharedPreferences("yaris_car", 0)
+            val stamp = prefs.getLong("pending_at", 0L)
+            if (stamp > lastUrlStamp) {
+                val url = prefs.getString("pending_url", null)
+                if (!url.isNullOrBlank() && validWebUrl(url)) {
+                    lastUrlStamp = stamp
+                    prefs.edit().putString("last_url", url).apply()
+                    webView?.loadUrl(url)
+                }
+            }
+            handler.postDelayed(this, 800L)
+        }
     }
 
-    override fun onCreateSession(sessionInfo: SessionInfo): Session = YarisSession()
-}
+    init {
+        carContext.getCarService(AppManager::class.java).setSurfaceCallback(this)
+        val prefs = carContext.getSharedPreferences("yaris_car", 0)
+        lastUrlStamp = prefs.getLong("pending_at", 0L)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onCreate(owner: LifecycleOwner) {
+                handler.post(urlPoll)
+            }
+            override fun onDestroy(owner: LifecycleOwner) {
+                handler.removeCallbacks(urlPoll)
+                releaseDisplay()
+            }
+        })
+    }
 
-private class YarisSession : Session() {
-    override fun onCreateScreen(intent: Intent): Screen = YarisHomeScreen(carContext)
-}
-
-private class YarisHomeScreen(carContext: CarContext) : Screen(carContext) {
     override fun onGetTemplate(): Template {
-        val list = ItemList.Builder()
-            .addItem(
-                GridItem.Builder()
-                    .setTitle("ตั้งค่าการเชื่อมต่อ")
-                    .setText("ตั้งค่าบนโทรศัพท์ก่อนเริ่มใช้งาน")
-                    .setImage(
-                        CarIcon.Builder(
-                            IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_manage)
-                        ).build(),
-                        GridItem.IMAGE_TYPE_ICON
-                    )
-                    .setOnClickListener { screenManager.push(YarisInfoScreen(carContext)) }
-                    .build()
-            )
-            .addItem(
-                GridItem.Builder()
-                    .setTitle("สถานะการใช้งาน")
-                    .setText("วิธีเชื่อมต่อจอ Pioneer")
-                    .setImage(
-                        CarIcon.Builder(
-                            IconCompat.createWithResource(carContext, android.R.drawable.ic_menu_info_details)
-                        ).build(),
-                        GridItem.IMAGE_TYPE_ICON
-                    )
-                    .setOnClickListener {
-                        screenManager.push(YarisInfoScreen(carContext))
-                    }
-                    .build()
-            )
+        val actions = ActionStrip.Builder()
+            .addAction(Action.Builder().setTitle("ย้อนกลับ").setOnClickListener {
+                if (webView?.canGoBack() == true) webView?.goBack()
+            }.build())
+            .addAction(Action.Builder().setTitle("หน้าแรก").setOnClickListener {
+                webView?.loadUrl("https://m.youtube.com")
+            }.build())
+            .addAction(Action.Builder().setTitle("รีโหลด").setOnClickListener {
+                webView?.reload()
+            }.build())
             .build()
-
-        return GridTemplate.Builder()
-            .setHeader(
-                Header.Builder()
-                    .setTitle("YARIS MIRROR")
-                    .setStartHeaderAction(Action.APP_ICON)
-                    .build()
-            )
-            .setSingleList(list)
+        return NavigationTemplate.Builder()
+            .setActionStrip(actions)
             .build()
     }
 
-}
+    override fun onSurfaceAvailable(container: SurfaceContainer) {
+        val surface = container.surface ?: return
+        val newSize = Triple(container.width, container.height, container.dpi)
+        if (virtualDisplay != null && surfaceSize == newSize) {
+            virtualDisplay?.surface = surface
+            return
+        }
 
-private class YarisInfoScreen(carContext: CarContext) : Screen(carContext) {
-    override fun onGetTemplate(): Template {
-        return MessageTemplate.Builder(
-            "1. จอดรถในที่ปลอดภัยก่อน\n" +
-            "2. เปิด Hotspot บนโทรศัพท์และเชื่อมต่อจอ Pioneer เข้ากับเครือข่ายเดียวกัน\n" +
-            "3. เปิด YARIS MIRROR บนโทรศัพท์เพื่ออนุญาตจับภาพและเริ่มส่งภาพ\n" +
-            "4. เปิด URL ที่แอปแสดงในเบราว์เซอร์ของจอ Pioneer\n\n" +
-            "Android Auto ใช้สำหรับเปิดหน้าควบคุมเท่านั้น ไม่สามารถเริ่มจับภาพหน้าจอหรือแสดงวิดีโอจากโทรศัพท์บนจอรถได้โดยตรง"
+        releaseDisplay()
+        val manager = carContext.getSystemService(DisplayManager::class.java)
+        val display = manager.createVirtualDisplay(
+            "YARIS_MIRROR_WEB",
+            container.width,
+            container.height,
+            container.dpi,
+            surface,
+            0
+        ) ?: return
+        virtualDisplay = display
+        surfaceSize = newSize
+
+        val page = Presentation(
+            carContext,
+            display.display,
+            android.R.style.Theme_DeviceDefault_NoActionBar
         )
-            .setTitle("วิธีเชื่อมต่อ Pioneer")
-            .setHeader(
-                Header.Builder()
-                    .setStartHeaderAction(Action.BACK)
-                    .build()
+        val root = FrameLayout(page.context).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
             )
-            .build()
+            setBackgroundColor(android.graphics.Color.BLACK)
+        }
+        val browser = WebView(page.context).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.loadsImagesAutomatically = true
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+        }
+        root.addView(browser, FrameLayout.LayoutParams(-1, -1))
+        page.setContentView(root)
+        page.setOnDismissListener { if (presentation === page) presentation = null }
+        try {
+            page.show()
+        } catch (_: Exception) {
+            display.release()
+            virtualDisplay = null
+            surfaceSize = null
+            return
+        }
+
+        presentation = page
+        frame = root
+        webView = browser
+        val prefs = carContext.getSharedPreferences("yaris_car", 0)
+        val initial = prefs.getString("last_url", "https://m.youtube.com") ?: "https://m.youtube.com"
+        browser.loadUrl(if (validWebUrl(initial)) initial else "https://m.youtube.com")
+        val pending = prefs.getString("pending_url", null)
+        val stamp = prefs.getLong("pending_at", 0L)
+        if (stamp > lastUrlStamp && !pending.isNullOrBlank() && validWebUrl(pending)) {
+            lastUrlStamp = stamp
+            prefs.edit().putString("last_url", pending).apply()
+            browser.loadUrl(pending)
+        }
+    }
+
+    override fun onSurfaceDestroyed(container: SurfaceContainer) {
+        virtualDisplay?.surface = null
+    }
+
+    private fun releaseDisplay() {
+        try { webView?.stopLoading() } catch (_: Exception) {}
+        try { webView?.destroy() } catch (_: Exception) {}
+        webView = null
+        frame = null
+        try { presentation?.dismiss() } catch (_: Exception) {}
+        presentation = null
+        try { virtualDisplay?.release() } catch (_: Exception) {}
+        virtualDisplay = null
+        surfaceSize = null
+    }
+
+    private fun validWebUrl(value: String): Boolean {
+        val uri = android.net.Uri.parse(value)
+        return (uri.scheme == "https" || uri.scheme == "http") && !uri.host.isNullOrBlank()
     }
 }
