@@ -66,6 +66,7 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
     private var frame: FrameLayout? = null
     private var surfaceSize: Triple<Int, Int, Int>? = null
     private var lastUrlStamp = 0L
+    private var lastSearchStamp = 0L
     private val handler = Handler(Looper.getMainLooper())
 
     private val urlPoll = object : Runnable {
@@ -80,8 +81,36 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
                     webView?.loadUrl(url)
                 }
             }
+
+            // Phone-to-car search bridge: the phone owns text entry; the car WebView
+            // receives only the query and submits it to YouTube's mobile search form.
+            val searchStamp = prefs.getLong("remote_search_at", 0L)
+            if (searchStamp > lastSearchStamp) {
+                val query = prefs.getString("remote_search_query", "").orEmpty()
+                lastSearchStamp = searchStamp
+                if (query.isNotBlank()) submitYoutubeSearch(query)
+            }
             handler.postDelayed(this, 800L)
         }
+    }
+
+    private fun submitYoutubeSearch(query: String) {
+        val encoded = org.json.JSONObject.quote(query)
+        val script = """
+            (function() {
+              var q = $encoded;
+              var input = document.querySelector('input#search, input[name="search_query"], input[aria-label*="Search"]');
+              if (!input) { location.href = 'https://m.youtube.com/results?search_query=' + encodeURIComponent(q); return; }
+              input.focus();
+              input.value = q;
+              input.dispatchEvent(new Event('input', {bubbles:true}));
+              input.dispatchEvent(new Event('change', {bubbles:true}));
+              var form = input.closest('form');
+              if (form) form.submit();
+              else location.href = 'https://m.youtube.com/results?search_query=' + encodeURIComponent(q);
+            })();
+        """.trimIndent()
+        webView?.evaluateJavascript(script, null)
     }
 
     init {
