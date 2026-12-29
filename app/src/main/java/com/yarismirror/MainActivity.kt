@@ -43,6 +43,32 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(7, 10, 20)
         window.navigationBarColor = Color.rgb(7, 10, 20)
         buildScreen()
+        handleSharedUrl(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleSharedUrl(intent)
+    }
+
+    private fun handleSharedUrl(incoming: Intent?) {
+        if (incoming?.action != Intent.ACTION_SEND) return
+        if (incoming.type != "text/plain") return
+        val shared = incoming.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        val candidate = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(shared)?.value
+            ?.trimEnd('.', ',', ')', ']', '}', '!', '?') ?: return
+        val host = try { Uri.parse(candidate).host?.lowercase(java.util.Locale.ROOT) } catch (_: Exception) { null }
+        val validHost = host == "youtu.be" || host == "youtube.com" || host?.endsWith(".youtube.com") == true
+        if (!validHost) {
+            Toast.makeText(this, "ลิงก์ที่แชร์ไม่ใช่ YouTube", Toast.LENGTH_LONG).show()
+            return
+        }
+        getSharedPreferences("yaris_car", MODE_PRIVATE).edit()
+            .putString("pending_url", candidate)
+            .putLong("pending_at", System.currentTimeMillis())
+            .apply()
+        Toast.makeText(this, "รับลิงก์ YouTube แล้ว • เพิ่มเข้าคิว YARIS MIRROR", Toast.LENGTH_LONG).show()
     }
 
     override fun onResume() {
@@ -433,7 +459,7 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this)
             .setTitle("ส่ง YouTube ไปยังรถ")
-            .setMessage("วางลิงก์ YouTube แล้วเลือกแอปปลายทางจากรายการแชร์ แอปปลายทางต้องรองรับการรับลิงก์และเชื่อมต่อกับจอรถอยู่แล้ว")
+            .setMessage("วางลิงก์ YouTube เพื่อเพิ่มเข้าคิวของ YARIS MIRROR หรือใช้ YouTube → แชร์ → YARIS MIRROR บนโทรศัพท์")
             .setView(input)
             .setNegativeButton("ยกเลิก", null)
             .setPositiveButton("SEND TO CAR") { _, _ ->
@@ -450,7 +476,7 @@ class MainActivity : Activity() {
                     .apply()
                 Toast.makeText(
                     this,
-                    "ส่งลิงก์เข้าคิวแล้ว • เปิด YARIS MIRROR บนจอรถเพื่อโหลดวิดีโอ",
+                    "เพิ่มลิงก์เข้าคิวแล้ว • ระบบจะส่งต่อเมื่อ Car App Service รองรับการเปิด URL",
                     Toast.LENGTH_LONG
                 ).show()
             }
