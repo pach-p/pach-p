@@ -45,7 +45,14 @@ class YarisCarAppService : CarAppService() {
                 .build()
         }
 
-    override fun onCreateSession(sessionInfo: SessionInfo): Session = YarisWebSession()
+    override fun onCreateSession(sessionInfo: SessionInfo): Session {
+        getSharedPreferences("yaris_car", MODE_PRIVATE).edit()
+            .putString("car_app_event", "onCreateSession")
+            .putString("car_app_details", "Android Auto เรียก YarisCarAppService แล้ว")
+            .putLong("car_app_event_at", System.currentTimeMillis())
+            .apply()
+        return YarisWebSession()
+    }
 }
 
 private class YarisWebSession : Session() {
@@ -92,7 +99,16 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
         })
     }
 
+    private fun recordCarEvent(event: String, details: String = "") {
+        carContext.getSharedPreferences("yaris_car", 0).edit()
+            .putString("car_app_event", event)
+            .putString("car_app_details", details)
+            .putLong("car_app_event_at", System.currentTimeMillis())
+            .apply()
+    }
+
     override fun onGetTemplate(): Template {
+        recordCarEvent("onGetTemplate", "Car App screen ถูกเปิดและกำลังส่ง NavigationTemplate")
         val actions = ActionStrip.Builder()
             .addAction(Action.Builder().setTitle("ย้อนกลับ").setOnClickListener {
                 if (webView?.canGoBack() == true) webView?.goBack()
@@ -110,7 +126,15 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
     }
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {
-        val surface = container.surface ?: return
+        val surface = container.surface
+        if (surface == null) {
+            recordCarEvent("onSurfaceAvailable: no surface", "Android Auto เรียกหน้าจอ แต่ไม่ได้ส่ง Surface มา")
+            return
+        }
+        recordCarEvent(
+            "onSurfaceAvailable",
+            "ได้รับ Surface ${container.width}×${container.height} @ ${container.dpi} dpi"
+        )
         val newSize = Triple(container.width, container.height, container.dpi)
         if (virtualDisplay != null && surfaceSize == newSize) {
             virtualDisplay?.surface = surface
@@ -182,6 +206,7 @@ private class YarisWebScreen(carContext: CarContext) : Screen(carContext), Surfa
     }
 
     override fun onSurfaceDestroyed(container: SurfaceContainer) {
+        recordCarEvent("onSurfaceDestroyed", "Android Auto ทำลาย Surface ของจอรถ")
         virtualDisplay?.surface = null
     }
 
