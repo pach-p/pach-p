@@ -97,12 +97,12 @@ class BrowserActivity : Activity() {
         }
     }
 
-    private class VideoPresentation(context: Context, display: Display, url: String) :
+    private class VideoPresentation(private val presentationContext: Context, display: Display, url: String) :
         Presentation(context, display) {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
-            val root = LinearLayout(context).apply {
+            val root = LinearLayout(presentationContext).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundColor(Color.BLACK)
             }
@@ -112,17 +112,17 @@ class BrowserActivity : Activity() {
                 setPadding(12, 6, 12, 6)
                 setBackgroundColor(Color.rgb(12, 24, 40))
             }
-            bar.addView(TextView(context).apply {
+            bar.addView(TextView(presentationContext).apply {
                 text = "YARIS MIRROR • VIDEO OUTPUT"
                 textSize = 13f
                 setTextColor(Color.WHITE)
             }, LinearLayout.LayoutParams(0, 44, 1f))
-            bar.addView(Button(context).apply {
+            bar.addView(Button(presentationContext).apply {
                 text = "ปิด"
                 setOnClickListener { dismiss() }
             })
             root.addView(bar)
-            val player = WebView(context).apply {
+            val player = WebView(presentationContext).apply {
                 setBackgroundColor(Color.BLACK)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
