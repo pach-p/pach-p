@@ -28,10 +28,12 @@ class MainActivity : Activity() {
     private lateinit var address: TextView
     private lateinit var androidAutoStatus: TextView
     private lateinit var playlistStatus: TextView
+    private lateinit var compatibilityStatus: TextView
     private val statusHandler = Handler(Looper.getMainLooper())
     private val statusPoll = object : Runnable {
         override fun run() {
             refreshAndroidAutoStatus()
+            refreshCompatibilityStatus()
             statusHandler.postDelayed(this, 1500)
         }
     }
@@ -74,6 +76,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         refreshAndroidAutoStatus()
+        refreshCompatibilityStatus()
         refreshPlaylistStatus()
         statusHandler.removeCallbacks(statusPoll)
         statusHandler.post(statusPoll)
@@ -109,6 +112,35 @@ class MainActivity : Activity() {
             if (carDetails.isNotBlank()) append("\n").append(carDetails)
         }
         androidAutoStatus.setTextColor(if (connected) Color.rgb(105, 230, 165) else Color.rgb(255, 207, 112))
+    }
+
+    private fun refreshCompatibilityStatus() {
+        if (!::compatibilityStatus.isInitialized) return
+        val manufacturer = android.os.Build.MANUFACTURER.orEmpty()
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }
+        val model = android.os.Build.MODEL.orEmpty()
+        val androidVersion = android.os.Build.VERSION.RELEASE ?: "ไม่ทราบ"
+        val sdk = android.os.Build.VERSION.SDK_INT
+        val androidAutoInstalled = try {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo("com.google.android.projection.gearhead", 0)
+            true
+        } catch (_: Exception) { false }
+
+        compatibilityStatus.text = buildString {
+            append("มือถือ: ").append(manufacturer).append(" ").append(model)
+            append("\nAndroid ").append(androidVersion).append(" (API ").append(sdk).append(")")
+            append("\nAndroid Auto: ").append(if (androidAutoInstalled) "ติดตั้งแล้ว" else "ยังไม่พบแอป")
+            append("\n\nโหมดที่ตรวจสอบได้")
+            append("\n• Android Auto: ").append(if (androidAutoInstalled && sdk >= 28) "พร้อมสำหรับการเชื่อมต่อพื้นฐาน" else "ยังไม่พร้อม — ตรวจสอบแอป/เวอร์ชัน Android")
+            append("\n• WebLink / HDMI / USB Video: ยังยืนยันไม่ได้จากมือถือ ต้องตรวจรุ่นและช่องรับภาพของจอรถ")
+            append("\n• ฉาย YouTube/Browser ผ่าน Android Auto: ไม่รับประกันและไม่เปิดใช้ด้วย Media Browser")
+            append("\n\nหมายเหตุ: ผลนี้ตรวจฝั่งมือถือเท่านั้น ไม่ได้ยืนยันว่าจอรถรับภาพหรือเล่นวิดีโอได้")
+        }
+        compatibilityStatus.setTextColor(
+            if (androidAutoInstalled && sdk >= 28) Color.rgb(151, 205, 225)
+            else Color.rgb(255, 207, 112)
+        )
     }
 
     private fun refreshPlaylistStatus() {
@@ -194,6 +226,29 @@ class MainActivity : Activity() {
         androidAutoStatus.setPadding(0, dp(8), 0, 0)
         connectionCard.addView(androidAutoStatus)
         page.addView(connectionCard, LinearLayout.LayoutParams(-1, -2))
+
+        page.addView(space(10))
+        val compatibilityCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(Color.rgb(17, 27, 43), 18, Color.rgb(43, 91, 121))
+        }
+        compatibilityCard.addView(label("DEVICE & DISPLAY COMPATIBILITY", 11, Color.WHITE, true))
+        compatibilityStatus = label("กำลังตรวจสอบมือถือ…", 11, Color.rgb(151, 174, 201), false).apply {
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        compatibilityCard.addView(compatibilityStatus)
+        compatibilityCard.addView(actionButton("↻  ตรวจสอบความเข้ากันได้อีกครั้ง", "ตรวจข้อมูลมือถือและแอป Android Auto ที่ติดตั้ง") {
+            refreshCompatibilityStatus()
+        })
+        compatibilityCard.addView(actionButton("เปิดการตั้งค่า Android Auto", "ตรวจสอบการเชื่อมต่อกับจอรถในระบบ Android") {
+            val settingsIntent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:com.google.android.projection.gearhead"))
+            try { startActivity(settingsIntent) } catch (_: Exception) {
+                startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+            }
+        })
+        page.addView(compatibilityCard, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(16))
         // Premium cockpit hero panel
