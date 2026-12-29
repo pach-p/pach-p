@@ -437,16 +437,15 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "กรุณาใส่ลิงก์ YouTube ที่ถูกต้อง", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
-                val send = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, link)
-                    putExtra(Intent.EXTRA_SUBJECT, "YouTube")
-                }
-                try {
-                    startActivity(Intent.createChooser(send, "เลือกแอปเพื่อส่งลิงก์ไปยังรถ"))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "ไม่พบแอปที่รับลิงก์ได้", Toast.LENGTH_LONG).show()
-                }
+                getSharedPreferences("yaris_car", MODE_PRIVATE).edit()
+                    .putString("pending_url", link)
+                    .putLong("pending_at", System.currentTimeMillis())
+                    .apply()
+                Toast.makeText(
+                    this,
+                    "ส่งลิงก์เข้าคิวแล้ว • เปิด YARIS MIRROR บนจอรถเพื่อโหลดวิดีโอ",
+                    Toast.LENGTH_LONG
+                ).show()
             }
             .show()
     }
