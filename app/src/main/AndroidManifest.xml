@@ -18,7 +18,7 @@
     <application
         android:allowBackup="true"
         android:icon="@drawable/ic_yaris_mirror"
-        android:label="YARIS MIRROR"
+        android:label="Auto Link"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true">
@@ -33,12 +33,12 @@
         <activity
             android:name=".Camera360Activity"
             android:exported="false"
-            android:label="YARIS MIRROR 360 Camera" />
+            android:label="Auto Link 360 Camera" />
 
         <activity
             android:name=".DashboardActivity"
             android:exported="false"
-            android:label="YARIS MIRROR Dashboard" />
+            android:label="Auto Link Dashboard" />
 
         <activity
             android:name=".MainActivity"
@@ -65,7 +65,7 @@
             android:enabled="true"
             android:exported="true"
             android:icon="@drawable/ic_yaris_mirror"
-            android:label="YARIS MIRROR">
+            android:label="Auto Link">
             <intent-filter>
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
@@ -74,7 +74,7 @@
         <activity
             android:name=".BrowserActivity"
             android:exported="false"
-            android:label="YARIS MIRROR Browser"
+            android:label="Auto Link Browser"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize" />
 
         <service
