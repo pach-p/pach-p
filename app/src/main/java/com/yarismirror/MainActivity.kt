@@ -45,6 +45,15 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(7, 10, 20)
         window.navigationBarColor = Color.rgb(7, 10, 20)
+        if (intent?.categories?.contains("android.intent.category.CAR_LAUNCHER") == true) {
+            val browserIntent = Intent(this, BrowserActivity::class.java)
+            intent?.dataString?.takeIf { it.startsWith("https://") || it.startsWith("http://") }?.let {
+                browserIntent.putExtra(BrowserActivity.EXTRA_URL, it)
+            }
+            startActivity(browserIntent)
+            finish()
+            return
+        }
         buildScreen()
         handleSharedUrl(intent)
     }
