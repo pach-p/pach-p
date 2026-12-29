@@ -97,8 +97,8 @@ class BrowserActivity : Activity() {
         }
     }
 
-    private class VideoPresentation(private val presentationContext: Context, display: Display, url: String) :
-        Presentation(context, display) {
+    private class VideoPresentation(private val presentationContext: Context, display: Display, private val initialUrl: String) :
+        Presentation(presentationContext, display) {
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
             window?.setBackgroundDrawableResource(android.R.color.black)
@@ -130,7 +130,7 @@ class BrowserActivity : Activity() {
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
                 webViewClient = WebViewClient()
                 webChromeClient = WebChromeClient()
-                loadUrl(url)
+                loadUrl(initialUrl)
             }
             root.addView(player, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
