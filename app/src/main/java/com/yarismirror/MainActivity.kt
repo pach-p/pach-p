@@ -1,6 +1,7 @@
 package com.yarismirror
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
@@ -9,9 +10,11 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ScrollView
 import android.widget.TextView
+import android.text.InputType
 import android.widget.Toast
 import android.graphics.Color
 import android.graphics.Typeface
@@ -296,8 +299,11 @@ class MainActivity : Activity() {
             background = rounded(panel, 17, Color.rgb(43, 74, 105))
         }
         aaCard.addView(label("เมนูสื่อสำหรับหน้าจอรถ", 14, Color.WHITE, true))
-        aaCard.addView(label("บนจอ Pioneer จะแสดงรายการสื่อและปุ่มควบคุมตามรูปแบบ Android Auto ส่วน Browser และวิดีโอจะเปิดบนโทรศัพท์ ไม่ได้ส่งเป็นภาพเต็มจอไปยังจอรถ", 10, muted, false).apply {
+        aaCard.addView(label("ส่งลิงก์ YouTube ไปยังแอปปลายทางที่ติดตั้งและรองรับการรับลิงก์ได้ แต่การแสดงวิดีโอบนจอ Pioneer ขึ้นอยู่กับแอปปลายทางและความเข้ากันได้ของเครื่องเสียง", 10, muted, false).apply {
             setPadding(0, dp(6), 0, dp(10))
+        })
+        aaCard.addView(actionButton("▶  SEND YOUTUBE TO CAR", "วางลิงก์ YouTube แล้วเลือกแอปที่รับลิงก์") {
+            showSendYoutubeDialog()
         })
         aaCard.addView(actionButton("วิธีเปิด YARIS MIRROR บนจอรถ", "Android Auto → Media → YARIS MIRROR") {
             Toast.makeText(this, "เปิดแท็บ Media บนจอรถ แล้วเลือก YARIS MIRROR", Toast.LENGTH_LONG).show()
@@ -403,6 +409,46 @@ class MainActivity : Activity() {
         card.addView(label(subtitle, 11, Color.rgb(153, 177, 203), false))
         card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
         return card
+    }
+
+    private fun showSendYoutubeDialog() {
+        val field = EditText(this).apply {
+            hint = "https://www.youtube.com/watch?v=..."
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            singleLine = true
+            setText(intent?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty())
+            setSelection(text.length)
+        }
+        val input = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field, LinearLayout.LayoutParams(-1, -2))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("ส่ง YouTube ไปยังรถ")
+            .setMessage("วางลิงก์ YouTube แล้วเลือกแอปปลายทางจากรายการแชร์ แอปปลายทางต้องรองรับการรับลิงก์และเชื่อมต่อกับจอรถอยู่แล้ว")
+            .setView(input)
+            .setNegativeButton("ยกเลิก", null)
+            .setPositiveButton("SEND TO CAR") { _, _ ->
+                val link = field.text.toString().trim()
+                val host = try { Uri.parse(link).host?.lowercase(java.util.Locale.ROOT) } catch (_: Exception) { null }
+                val validHost = host == "youtu.be" || host == "youtube.com" || host?.endsWith(".youtube.com") == true
+                if (!link.startsWith("https://") && !link.startsWith("http://") || !validHost) {
+                    Toast.makeText(this, "กรุณาใส่ลิงก์ YouTube ที่ถูกต้อง", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, link)
+                    putExtra(Intent.EXTRA_SUBJECT, "YouTube")
+                }
+                try {
+                    startActivity(Intent.createChooser(send, "เลือกแอปเพื่อส่งลิงก์ไปยังรถ"))
+                } catch (_: Exception) {
+                    Toast.makeText(this, "ไม่พบแอปที่รับลิงก์ได้", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
     }
 
     private fun openPackage(packageName: String) {
