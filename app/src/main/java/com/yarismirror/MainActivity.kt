@@ -390,8 +390,11 @@ class MainActivity : Activity() {
         aaCard.addView(label("ส่งลิงก์ YouTube ไปยังแอปปลายทางที่ติดตั้งและรองรับการรับลิงก์ได้ แต่การแสดงวิดีโอบนจอ Pioneer ขึ้นอยู่กับแอปปลายทางและความเข้ากันได้ของเครื่องเสียง", 10, muted, false).apply {
             setPadding(0, dp(6), 0, dp(10))
         })
-        aaCard.addView(actionButton("▶  SEND YOUTUBE TO CAR", "วางลิงก์ YouTube แล้วเลือกแอปที่รับลิงก์") {
+        aaCard.addView(actionButton("▶  SEND YOUTUBE TO CAR", "วางลิงก์ YouTube แล้วส่งเข้าคิวจอรถ") {
             showSendYoutubeDialog()
+        })
+        aaCard.addView(actionButton("⌨  พิมพ์ค้นหาจากมือถือ", "พิมพ์คำค้นบน Vivo แล้วส่งคำค้นไปยังหน้า YouTube บนจอรถ") {
+            showRemoteYoutubeSearchDialog()
         })
         aaCard.addView(actionButton("วิธีเปิด YARIS MIRROR บนจอรถ", "Android Auto → Media → YARIS MIRROR") {
             Toast.makeText(this, "เปิดแท็บ Media บนจอรถ แล้วเลือก YARIS MIRROR", Toast.LENGTH_LONG).show()
@@ -534,6 +537,30 @@ class MainActivity : Activity() {
                     "เพิ่มลิงก์เข้าคิวแล้ว • ระบบจะส่งต่อเมื่อ Car App Service รองรับการเปิด URL",
                     Toast.LENGTH_LONG
                 ).show()
+            }
+            .show()
+    }
+
+    private fun showRemoteYoutubeSearchDialog() {
+        val field = EditText(this).apply {
+            hint = "พิมพ์คำค้นหา YouTube"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("ค้นหา YouTube บนจอรถ")
+            .setMessage("พิมพ์คำค้นบนโทรศัพท์ แล้ว YARIS MIRROR จะส่งคำค้นไปยังหน้า YouTube ที่เปิดอยู่บนจอรถ เมื่อมี WebView ปลายทางที่รองรับ")
+            .setView(field)
+            .setNegativeButton("ยกเลิก", null)
+            .setPositiveButton("ส่งคำค้น") { _, _ ->
+                val query = field.text.toString().trim()
+                if (query.isNotBlank()) {
+                    getSharedPreferences("yaris_car", MODE_PRIVATE).edit()
+                        .putString("remote_search_query", query)
+                        .putLong("remote_search_at", System.currentTimeMillis())
+                        .apply()
+                    Toast.makeText(this, "ส่งคำค้นแล้ว • รอหน้าจอรถรับคำสั่ง", Toast.LENGTH_LONG).show()
+                }
             }
             .show()
     }
