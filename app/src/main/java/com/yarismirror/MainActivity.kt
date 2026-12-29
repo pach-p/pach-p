@@ -68,12 +68,19 @@ class MainActivity : Activity() {
         val details = prefs.getString("android_auto_last_details", "") ?: ""
         val eventTime = prefs.getLong("android_auto_last_event_time", 0L)
         val eventClock = if (eventTime > 0L) java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(eventTime)) else "-"
+        val carPrefs = getSharedPreferences("yaris_car", MODE_PRIVATE)
+        val carEvent = carPrefs.getString("car_app_event", "ยังไม่พบการเรียก Car App Service") ?: "ยังไม่พบการเรียก Car App Service"
+        val carDetails = carPrefs.getString("car_app_details", "") ?: ""
+        val carEventTime = carPrefs.getLong("car_app_event_at", 0L)
+        val carEventClock = if (carEventTime > 0L) java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(carEventTime)) else "-"
         androidAutoStatus.text = buildString {
             append(if (connected) "● Media Browser เชื่อมต่ออยู่" else "○ Media Browser ไม่ได้เชื่อมต่ออยู่")
             append("\nClient: ").append(client)
             append("\nเหตุการณ์ล่าสุด: ").append(event).append(" @ ").append(eventClock)
             if (details.isNotBlank()) append("\n").append(details)
             if (lastSeen > 0L) append("\nพบการเรียก onGetRoot ล่าสุด: ").append(java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(lastSeen)))
+            append("\nCar App: ").append(carEvent).append(" @ ").append(carEventClock)
+            if (carDetails.isNotBlank()) append("\n").append(carDetails)
         }
         androidAutoStatus.setTextColor(if (connected) Color.rgb(105, 230, 165) else Color.rgb(255, 207, 112))
     }
