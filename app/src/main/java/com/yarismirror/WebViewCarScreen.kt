@@ -186,7 +186,9 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // Keep the platform WebView's current Chromium UA. A hard-coded
             // desktop Chrome UA quickly becomes stale and can break YouTube.
-            settings.mediaPlaybackRequiresUserGesture = true
+            // Lab prototype: allow HTML5 media elements to start without a second tap.
+            // Actual playback still depends on the WebView provider and the loaded site.
+            settings.mediaPlaybackRequiresUserGesture = false
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
@@ -280,9 +282,19 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
         if (view.width <= 0 || view.height <= 0) return
         val px = x.coerceIn(0f, (view.width - 1).toFloat())
         val py = y.coerceIn(0f, (view.height - 1).toFloat())
-        val now = android.os.SystemClock.uptimeMillis()
-        view.dispatchTouchEvent(MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, px, py, 0))
-        view.dispatchTouchEvent(MotionEvent.obtain(now, now + 45, MotionEvent.ACTION_UP, px, py, 0))
+        val downTime = android.os.SystemClock.uptimeMillis()
+        val down = MotionEvent.obtain(
+            downTime, downTime, MotionEvent.ACTION_DOWN, px, py, 0
+        )
+        view.dispatchTouchEvent(down)
+        down.recycle()
+
+        val upTime = android.os.SystemClock.uptimeMillis()
+        val up = MotionEvent.obtain(
+            downTime, upTime.coerceAtLeast(downTime), MotionEvent.ACTION_UP, px, py, 0
+        )
+        view.dispatchTouchEvent(up)
+        up.recycle()
     }
 
     override fun onScroll(distanceX: Float, distanceY: Float) {
