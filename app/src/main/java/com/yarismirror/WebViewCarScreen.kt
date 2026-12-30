@@ -125,8 +125,10 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {
         val surface = container.surface
-        if (surface == null || !surface.isValid) {
-            record("SURFACE_INVALID", "Host callback arrived without a valid Surface")
+        if (surface == null || !surface.isValid ||
+            container.width <= 0 || container.height <= 0 || container.dpi <= 0
+        ) {
+            record("SURFACE_INVALID", "Surface or dimensions are invalid")
             return
         }
 
@@ -149,17 +151,23 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
         currentSurface = surface
 
         val manager = carContext.getSystemService(DisplayManager::class.java)
-        val display = manager.createVirtualDisplay(
-            "AutoLink-Car-Browser",
-            surfaceWidth,
-            surfaceHeight,
-            surfaceDpi,
-            surface,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
-        )
+        val display = try {
+            manager.createVirtualDisplay(
+                "AutoLink-Car-Browser",
+                surfaceWidth,
+                surfaceHeight,
+                surfaceDpi,
+                surface,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION
+            )
+        } catch (error: RuntimeException) {
+            record("VIRTUAL_DISPLAY_FAILED", error.message ?: "createVirtualDisplay failed")
+            null
+        }
 
         if (display == null) {
             record("VIRTUAL_DISPLAY_FAILED", "DisplayManager.createVirtualDisplay returned null")
+            currentSurface = null
             return
         }
         virtualDisplay = display
@@ -311,9 +319,10 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
     override fun onSurfaceDestroyed(container: SurfaceContainer) {
         record("SURFACE_DESTROYED", "Host is releasing the car surface")
         virtualDisplay?.setSurface(null)
-        try { currentSurface?.release() } catch (_: RuntimeException) {}
+        // SurfaceContainer.surface is owned by the car host. Detach it from
+        // our VirtualDisplay, but never release the host-owned Surface here.
         currentSurface = null
-        releaseBrowserAndDisplay(releaseSurface = false)
+        releaseBrowserAndDisplay()
     }
 
     private fun loadUrl(url: String) {
@@ -336,7 +345,7 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
             .apply()
     }
 
-    private fun releaseBrowserAndDisplay(releaseSurface: Boolean = true) {
+    private fun releaseBrowserAndDisplay() {
         try { webView?.stopLoading() } catch (_: RuntimeException) {}
         try { webView?.onPause() } catch (_: RuntimeException) {}
         try { webView?.destroy() } catch (_: RuntimeException) {}
@@ -352,10 +361,8 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
         try { virtualDisplay?.release() } catch (_: RuntimeException) {}
         virtualDisplay = null
 
-        if (releaseSurface) {
-            try { currentSurface?.release() } catch (_: RuntimeException) {}
-            currentSurface = null
-        }
+        // Do not release SurfaceContainer.surface: its lifetime belongs to the host.
+        currentSurface = null
         surfaceWidth = 0
         surfaceHeight = 0
         surfaceDpi = 0
