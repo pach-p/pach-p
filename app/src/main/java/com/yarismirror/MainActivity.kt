@@ -263,13 +263,6 @@ class MainActivity : Activity() {
             }
         })
 
-        compatibilityCard.addView(actionButton("เปิดสิทธิ์ Accessibility ของ Auto Link", "เปิดหน้าตั้งค่าการช่วยการเข้าถึง แล้วเลือก Auto Link เพื่ออนุญาตการทำงาน") {
-            try {
-                startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            } catch (_: Exception) {
-                Toast.makeText(this, "เปิดหน้าตั้งค่า Accessibility ไม่สำเร็จ", Toast.LENGTH_LONG).show()
-            }
-        })
         page.addView(compatibilityCard, LinearLayout.LayoutParams(-1, -2))
 
         page.addView(space(16))
