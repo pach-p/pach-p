@@ -108,8 +108,18 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
             }.build())
             .build()
 
+        val mapControls = ActionStrip.Builder()
+            // Android for Cars delivers map-surface scroll/fling callbacks only
+            // while the host is in pan mode. This standard action enables that mode.
+            .addAction(Action.Builder(Action.PAN).build())
+            .build()
+
         return NavigationTemplate.Builder()
             .setActionStrip(strip)
+            .setMapActionStrip(mapControls)
+            .setPanModeListener { isInPanMode ->
+                record("PAN_MODE", if (isInPanMode) "enabled" else "disabled")
+            }
             .build()
     }
 
