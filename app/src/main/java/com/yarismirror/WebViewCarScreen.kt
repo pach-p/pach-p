@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.Surface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -37,6 +39,9 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
     private var virtualDisplay: VirtualDisplay? = null
     private var presentation: Presentation? = null
     private var webView: WebView? = null
+    private var browserRoot: FrameLayout? = null
+    private var fullscreenView: View? = null
+    private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
     private var currentSurface: Surface? = null
     private var surfaceWidth = 0
     private var surfaceHeight = 0
@@ -157,6 +162,7 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
         val root = FrameLayout(page.context).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
         }
+        browserRoot = root
 
         val browser = WebView(page.context).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
@@ -180,6 +186,48 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
             webChromeClient = object : WebChromeClient() {
                 override fun onReceivedTitle(view: WebView?, title: String?) {
                     if (!title.isNullOrBlank()) record("PAGE_TITLE", title.take(180))
+                }
+
+                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                    val rootView = browserRoot ?: run {
+                        callback.onCustomViewHidden()
+                        return
+                    }
+                    if (fullscreenView != null) {
+                        callback.onCustomViewHidden()
+                        return
+                    }
+                    fullscreenView = view
+                    fullscreenCallback = callback
+                    rootView.removeView(this@apply)
+                    rootView.addView(
+                        view,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    )
+                    presentation?.window?.decorView?.systemUiVisibility =
+                        (View.SYSTEM_UI_FLAG_FULLSCREEN or
+                            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY)
+                }
+
+                override fun onHideCustomView() {
+                    val rootView = browserRoot ?: return
+                    val full = fullscreenView ?: return
+                    rootView.removeView(full)
+                    rootView.addView(
+                        this@apply,
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                        )
+                    )
+                    fullscreenView = null
+                    fullscreenCallback?.onCustomViewHidden()
+                    fullscreenCallback = null
+                    presentation?.window?.decorView?.systemUiVisibility = View.SYSTEM_UI_FLAG_VISIBLE
                 }
             }
         }
@@ -271,6 +319,9 @@ class WebViewCarScreen(carContext: CarContext) : Screen(carContext), SurfaceCall
         try { webView?.onPause() } catch (_: RuntimeException) {}
         try { webView?.destroy() } catch (_: RuntimeException) {}
         webView = null
+        browserRoot = null
+        fullscreenView = null
+        fullscreenCallback = null
 
         try { presentation?.dismiss() } catch (_: RuntimeException) {}
         presentation = null
