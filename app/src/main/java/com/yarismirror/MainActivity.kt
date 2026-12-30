@@ -429,14 +429,7 @@ class MainActivity : Activity() {
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(manager.createScreenCaptureIntent(), captureRequest)
         })
-        page.addView(actionButton("เปิดสิทธิ์ควบคุมการแตะ", "เปิด Accessibility เพื่อส่งคำสั่งแตะ/เลื่อนจากจอรถกลับมายังมือถือ") {
-            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        })
-        page.addView(actionButton("เปิดหน้าทดสอบบนมือถือ", "เปิดหน้าเว็บทดสอบเพื่อดูภาพที่ฉายไปยังจอรถ") {
-            startActivity(Intent(this, BrowserActivity::class.java).putExtra(BrowserActivity.EXTRA_URL, "https://example.com"))
-        })
-        page.addView(actionButton("หยุดส่งภาพ", "ปิดบริการฉายหน้าจอและหยุดการจับภาพ") {
-            stopService(Intent(this, ProjectionService::class.java).setAction(ProjectionService.ACTION_STOP))
+        page.addView(actionButton("หยุดส่งภาพ", "ปิดการจับภาพและเซิร์ฟเวอร์ในโทรศัพท์") {
             stopService(Intent(this, MirrorService::class.java))
             status.text = "สถานะ: หยุดแชร์หน้าจอแล้ว"
             address.text = ""
@@ -637,15 +630,15 @@ class MainActivity : Activity() {
         }
         if (requestCode == captureRequest) {
             if (resultCode == RESULT_OK && data != null) {
-                val service = Intent(this, ProjectionService::class.java).apply {
-                    putExtra(ProjectionService.EXTRA_RESULT_CODE, resultCode)
-                    putExtra(ProjectionService.EXTRA_DATA, data)
+                val service = Intent(this, MirrorService::class.java).apply {
+                    putExtra(MirrorService.EXTRA_RESULT_CODE, resultCode)
+                    putExtra(MirrorService.EXTRA_DATA, data)
                 }
                 try {
                     if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
-                    status.text = "สถานะ: กำลังรอ Surface จากจอรถ"
-                    address.text = "เชื่อมต่อ Android Auto แล้วเปิด Auto Link บนจอรถ เพื่อแนบ Surface สำหรับฉายภาพ"
-                    Toast.makeText(this, "อนุญาตจับภาพแล้ว • รอจอรถเชื่อมต่อ", Toast.LENGTH_LONG).show()
+                    status.text = "สถานะ: กำลังเริ่มส่งภาพผ่าน Wi-Fi"
+                    address.text = "ที่อยู่รับภาพ:\n" + localIpAddresses().joinToString("\n") { "http://$it:8080" }
+                    Toast.makeText(this, "เริ่มบริการส่งภาพแล้ว", Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
                     status.text = "สถานะ: เริ่มบริการไม่สำเร็จ"
                     Toast.makeText(this, e.message ?: "เกิดข้อผิดพลาด", Toast.LENGTH_LONG).show()
