@@ -72,9 +72,23 @@
         <service
             android:name=".YarisCarAppService"
             android:exported="true">
+            <meta-data
+                android:name="androidx.car.app.minCarApiLevel"
+                android:value="2" />
             <intent-filter>
                 <action android:name="androidx.car.app.CarAppService" />
                 <category android:name="androidx.car.app.category.NAVIGATION" />
+            </intent-filter>
+        </service>
+
+        <!-- IPTV is an audio/media-browsing feature; keep its service separate
+             from the navigation Surface browser. -->
+        <service
+            android:name=".YarisMediaBrowserService"
+            android:exported="true"
+            android:permission="android.permission.BIND_MEDIA_BROWSER">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
     </application>
